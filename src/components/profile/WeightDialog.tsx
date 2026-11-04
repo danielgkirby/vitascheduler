@@ -10,6 +10,8 @@ interface WeightDialogProps {
 }
 
 const MAX_WEIGHT_LBS = 999.9;
+// Up to 3 digits, optionally followed by one decimal place (e.g. "165" or "165.5").
+const WEIGHT_PATTERN = /^\d{0,3}(\.\d?)?$/;
 
 export default function WeightDialog({ currentWeight, onClose, onSaved }: WeightDialogProps) {
   const [value, setValue] = useState(currentWeight !== null ? String(currentWeight) : '');
@@ -22,7 +24,7 @@ export default function WeightDialog({ currentWeight, onClose, onSaved }: Weight
 
     const weight = Number(value);
     if (!value.trim() || !Number.isFinite(weight) || weight <= 0 || weight > MAX_WEIGHT_LBS) {
-      setErrorMessage('Enter a weight in pounds greater than 0.');
+      setErrorMessage(`Enter a weight between 0.1 and ${MAX_WEIGHT_LBS} pounds.`);
       return;
     }
 
@@ -62,12 +64,13 @@ export default function WeightDialog({ currentWeight, onClose, onSaved }: Weight
           </label>
           <input
             id="weight-input"
-            type="number"
+            type="text"
             inputMode="decimal"
-            min="0"
-            step="0.1"
+            autoComplete="off"
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              if (WEIGHT_PATTERN.test(e.target.value)) setValue(e.target.value);
+            }}
             placeholder="e.g. 165.5"
             className="input-base"
             autoFocus
