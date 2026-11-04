@@ -131,6 +131,7 @@ export interface Profile extends MealTimes, SleepTimes {
   onboarding_completed: boolean;
   meal_times_skipped: boolean;
   weight_lbs: number | null;
+  height_in: number | null;
 }
 
 export type BillingInterval = 'month' | 'year';

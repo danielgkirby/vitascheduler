@@ -51,7 +51,7 @@ async function useFakeBackend(context: BrowserContext, { onboarded, meds }: { on
     profile: {
       user_id: USER_ID, helping_for: onboarded ? 'self' : null, onboarding_completed: onboarded,
       breakfast_time: onboarded ? '07:30' : null, lunch_time: onboarded ? '12:00' : null, dinner_time: onboarded ? '18:30' : null,
-      meal_times_skipped: false, schedule_preferences: null, weight_lbs: null, wake_time: null, bedtime: null,
+      meal_times_skipped: false, schedule_preferences: null, weight_lbs: null, height_in: null, wake_time: null, bedtime: null,
     },
     meds, logs: [], unexpected: [],
   };
