@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import { CalendarCheck, CreditCard, Pill, Search, Sparkles } from 'lucide-react';
-import SignOutButton from '@/components/SignOutButton';
+import { CalendarCheck, CreditCard, Pill, Search, Sparkles, UserRound } from 'lucide-react';
 
-export type TabId = 'today' | 'cabinet' | 'identify' | 'recommendations' | 'plans';
+export type TabId = 'today' | 'cabinet' | 'identify' | 'recommendations' | 'plans' | 'profile';
 
-const TABS: { id: TabId; label: string; icon: typeof Pill }[] = [
+const TABS: { id: Exclude<TabId, 'profile'>; label: string; icon: typeof Pill }[] = [
   { id: 'today', label: 'Today', icon: CalendarCheck },
   { id: 'cabinet', label: 'My Cabinet', icon: Pill },
   { id: 'identify', label: 'Identify', icon: Search },
@@ -19,6 +18,8 @@ interface AppShellProps {
 }
 
 export default function AppShell({ activeTab, onTabChange, children }: AppShellProps) {
+  const onProfile = activeTab === 'profile';
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -54,7 +55,17 @@ export default function AppShell({ activeTab, onTabChange, children }: AppShellP
             })}
           </nav>
 
-          <SignOutButton />
+          {!onProfile && (
+            <button
+              type="button"
+              onClick={() => onTabChange('profile')}
+              aria-label="Open User Profile"
+              title="User Profile"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-brand-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-brand-50 hover:shadow-md"
+            >
+              <UserRound className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </header>
 

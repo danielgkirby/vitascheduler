@@ -1,10 +1,8 @@
 import { useMemo } from 'react';
-import { BellRing, CalendarCheck, CalendarDays, Pill, Printer, Sparkles } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Pill, Printer, Sparkles } from 'lucide-react';
 import DoseRow from '@/components/DoseRow';
 import RefillAlerts from '@/components/RefillAlerts';
-import ReminderBanner from '@/components/ReminderBanner';
 import ShareScheduleButton from '@/components/ShareScheduleButton';
-import type { DueAlert, NotificationPermissionState } from '@/hooks/useDoseReminders';
 import { localDateString } from '@/lib/dates';
 import { buildDaySummary, DOSE_STATE_LABELS } from '@/lib/shareSchedule';
 import { addDays, startOfWeek } from '@/lib/week';
@@ -17,14 +15,10 @@ interface TodayViewProps {
   doses: DailyDose[];
   hasMedications: boolean;
   busy: boolean;
-  permission: NotificationPermissionState;
-  onRequestPermission: () => void;
   onRecord: (dose: DailyDose, status: DoseStatus) => void;
   onUndo: (dose: DailyDose) => void;
   onGoToCabinet: () => void;
   onOpenWeek: () => void;
-  alerts: DueAlert[];
-  onDismissAlert: (key: string) => void;
   guidance: Map<string, MedicationGuidance>;
   medications: Medication[];
 }
@@ -75,14 +69,10 @@ export default function TodayView({
   doses,
   hasMedications,
   busy,
-  permission,
-  onRequestPermission,
   onRecord,
   onUndo,
   onGoToCabinet,
   onOpenWeek,
-  alerts,
-  onDismissAlert,
   guidance,
   medications,
 }: TodayViewProps) {
@@ -114,31 +104,11 @@ export default function TodayView({
 
   return (
     <div id="printable-schedule" className="space-y-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xl font-semibold tracking-wide text-brand-700">Daily Schedule</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-            {dateLabel}
-          </h1>
-        </div>
-        <div className="print:hidden flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <button type="button" onClick={onOpenWeek} className="btn-secondary">
-            <CalendarDays className="h-4 w-4 text-brand-600" aria-hidden="true" />
-            Weekly view
-          </button>
-          {permission === 'default' && (
-            <button type="button" onClick={onRequestPermission} className="btn-secondary">
-              <BellRing className="h-4 w-4 text-brand-600" aria-hidden="true" />
-              Turn on reminders
-            </button>
-          )}
-          {permission === 'granted' && (
-            <span className="inline-flex items-center gap-2 self-start rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 sm:self-auto">
-              <BellRing className="h-4 w-4" aria-hidden="true" />
-              Reminders on
-            </span>
-          )}
-        </div>
+      <header>
+        <p className="text-xl font-semibold tracking-wide text-brand-700">Daily Schedule</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+          {dateLabel}
+        </h1>
       </header>
 
       <div className="print:hidden flex flex-wrap items-center gap-2">
@@ -158,6 +128,10 @@ export default function TodayView({
             );
           })}
         </div>
+        <button type="button" onClick={onOpenWeek} className="btn-secondary !px-3 !py-2 text-sm">
+          <CalendarDays className="h-4 w-4 text-brand-600" aria-hidden="true" />
+          Weekly view
+        </button>
         <div className="ml-auto flex items-center gap-2">
           <ShareScheduleButton title={`Schedule for ${dateLabel}`} text={shareText} />
           <button type="button" onClick={() => window.print()} className="btn-secondary">
@@ -170,11 +144,11 @@ export default function TodayView({
       {doses.length > 0 && (
         <section
           aria-label="Day progress"
-          className="grid gap-4 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 p-5 text-white shadow-lg shadow-brand-900/10 sm:grid-cols-3 sm:p-6"
+          className="grid gap-2 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 px-5 py-3 text-white shadow-lg shadow-brand-900/10 sm:grid-cols-3 sm:gap-4 sm:px-6 sm:py-4"
         >
           <div className="sm:col-span-1">
             <p className="text-sm font-medium text-brand-100">{isToday ? 'Completed today' : 'Completed'}</p>
-            <p className="mt-1 text-4xl font-semibold tracking-tight">{progress}%</p>
+            <p className="text-4xl font-semibold leading-none tracking-tight">{progress}%</p>
           </div>
           <div className="flex flex-col justify-center gap-2 sm:col-span-2">
             <div className="h-2.5 overflow-hidden rounded-full bg-white/20">
@@ -189,8 +163,6 @@ export default function TodayView({
           </div>
         </section>
       )}
-
-      <ReminderBanner alerts={alerts} onDismiss={onDismissAlert} />
 
       <RefillAlerts medications={medications} />
 

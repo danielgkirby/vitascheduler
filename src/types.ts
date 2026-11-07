@@ -112,6 +112,7 @@ export interface Profile extends MealTimes {
   user_id: string;
   helping_for: HelpingFor;
   onboarding_completed: boolean;
+  weight_lbs: number | null;
 }
 
 export type BillingInterval = 'month' | 'year';
