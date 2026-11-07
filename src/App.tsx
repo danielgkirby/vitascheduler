@@ -14,6 +14,7 @@ import { adjustPillCount, clearDoseLog, deleteMedication, recordDose, saveMedica
 import { buildDailyDoses } from '@/lib/doses';
 import { buildGuidanceIndex, findInteractions } from '@/lib/guidance';
 import { trackAccountEvent } from '@/lib/pilot';
+import { listenForReminderOpens } from '@/lib/notifications';
 import { localDateString } from '@/lib/dates';
 import { useDoseReminders } from '@/hooks/useDoseReminders';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -101,6 +102,11 @@ export default function App({ userId }: { userId: string }) {
       window.removeEventListener('pageshow', trackSession);
     };
   }, [userId]);
+
+  useEffect(
+    () => listenForReminderOpens(() => trackAccountEvent(userId, { event: 'reminder_opened' })),
+    [userId],
+  );
 
   useEffect(() => {
     if (loadState === 'error') trackAccountEvent(userId, { event: 'operation_failed', operation: 'load_today' });
