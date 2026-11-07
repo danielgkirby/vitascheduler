@@ -1,0 +1,244 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Loader2, RefreshCw } from 'lucide-react';
+import AppShell, { type TabId } from '@/components/AppShell';
+import CabinetView from '@/components/CabinetView';
+import IdentifyView from '@/components/IdentifyView';
+import MedicationFormModal from '@/components/MedicationFormModal';
+import PlansView from '@/components/PlansView';
+import PremiumGate from '@/components/PremiumGate';
+import RecommendationsView from '@/components/RecommendationsView';
+import TodayView from '@/components/TodayView';
+import WeeklyView from '@/components/WeeklyView';
+import { adjustPillCount, clearDoseLog, deleteMedication, recordDose, saveMedication } from '@/lib/api';
+import { buildDailyDoses } from '@/lib/doses';
+import { buildGuidanceIndex, findInteractions } from '@/lib/guidance';
+import { localDateString } from '@/lib/dates';
+import { useDoseReminders } from '@/hooks/useDoseReminders';
+import { usePremiumAccess } from '@/hooks/usePremiumAccess';
+import { useVitaData } from '@/hooks/useVitaData';
+import type { DailyDose, DoseStatus, Medication, MedicationInput, ReferenceItem, ScheduleInput } from '@/types';
+
+interface EditorState {
+  medication: Medication | null;
+  prefill: ReferenceItem | null;
+}
+
+const NOW_REFRESH_MS = 30_000;
+
+export default function App() {
+  const [tab, setTab] = useState<TabId>(() =>
+    new URLSearchParams(window.location.search).get('tab') === 'plans' ? 'plans' : 'today',
+  );
+  const [now, setNow] = useState(() => new Date());
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [editor, setEditor] = useState<EditorState | null>(null);
+  const [weekOpen, setWeekOpen] = useState(false);
+  const [pickedDay, setPickedDay] = useState<Date | null>(null);
+  const access = usePremiumAccess();
+
+  const todayKey = localDateString(now);
+  const todayStart = useMemo(() => new Date(`${todayKey}T00:00`), [todayKey]);
+  const selectedDay = pickedDay ?? todayStart;
+  const selectedKey = localDateString(selectedDay);
+
+  const { medications, logs, references, timing, interactionPairs, loadState, errorMessage, refresh } =
+    useVitaData(selectedKey);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), NOW_REFRESH_MS);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const doses = useMemo(
+    () => buildDailyDoses(medications, logs, selectedDay, now),
+    [medications, logs, selectedDay, now],
+  );
+  const reminders = useDoseReminders(doses);
+
+  const guidance = useMemo(
+    () => buildGuidanceIndex(medications, timing, interactionPairs),
+    [medications, timing, interactionPairs],
+  );
+  const findings = useMemo(
+    () => findInteractions(medications, interactionPairs),
+    [medications, interactionPairs],
+  );
+
+
+  const runDoseAction = useCallback(
+    async (action: () => Promise<void>) => {
+      setBusy(true);
+      setActionError(null);
+      try {
+        await action();
+        await refresh();
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [refresh],
+  );
+
+  function handleRecord(dose: DailyDose, status: DoseStatus) {
+    const consumesPill = status === 'taken' && dose.status !== 'taken';
+    runDoseAction(async () => {
+      await recordDose(dose.schedule.id, selectedKey, status);
+      if (consumesPill) await adjustPillCount(dose.medication.id, -1);
+    });
+  }
+
+  function handleUndo(dose: DailyDose) {
+    if (!dose.logId) return;
+    const logId = dose.logId;
+    const restoresPill = dose.status === 'taken';
+    runDoseAction(async () => {
+      await clearDoseLog(logId);
+      if (restoresPill) await adjustPillCount(dose.medication.id, 1);
+    });
+  }
+
+  async function handleSaveMedication(
+    input: MedicationInput,
+    schedules: ScheduleInput[],
+    existing: Medication | null,
+  ) {
+    try {
+      await saveMedication(input, schedules, existing);
+    } finally {
+      await refresh();
+    }
+  }
+
+  async function handleDeleteMedication(medication: Medication) {
+    await deleteMedication(medication.id);
+    await refresh();
+  }
+
+  function openEditor(state: EditorState) {
+    setEditor(state);
+  }
+
+  function goToPlans() {
+    setWeekOpen(false);
+    setTab('plans');
+  }
+
+  return (
+    <AppShell
+      activeTab={tab}
+      onTabChange={(next) => {
+        setTab(next);
+        setWeekOpen(false);
+        setPickedDay(null);
+      }}
+    >
+      {loadState === 'loading' && (
+        <div className="flex items-center justify-center gap-3 py-24 text-sm text-slate-500">
+          <Loader2 className="h-5 w-5 animate-spin text-brand-600" aria-hidden="true" />
+          Loading your schedule
+        </div>
+      )}
+
+      {loadState === 'error' && (
+        <div className="animate-fade-up mx-auto max-w-md rounded-2xl border border-rose-200 bg-white px-6 py-10 text-center shadow-sm">
+          <h1 className="text-lg font-semibold text-slate-900">We could not load your data</h1>
+          <p className="mt-2 text-sm text-slate-500">{errorMessage}</p>
+          <button type="button" onClick={refresh} className="btn-primary mt-6">
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Try again
+          </button>
+        </div>
+      )}
+
+      {loadState === 'ready' && (
+        <div className="space-y-6">
+          {actionError && (
+            <div role="alert" className="animate-fade-up flex items-start justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              <p>{actionError}</p>
+              <button
+                type="button"
+                onClick={() => setActionError(null)}
+                className="shrink-0 font-medium text-rose-700 hover:underline"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {tab === 'today' && weekOpen && (
+            <PremiumGate access={access} feature="Weekly view" onUpgrade={goToPlans}>
+              <WeeklyView
+                now={now}
+                medications={medications}
+                guidance={guidance}
+                onBackToToday={() => setWeekOpen(false)}
+              />
+            </PremiumGate>
+          )}
+
+          {tab === 'today' && !weekOpen && (
+            <TodayView
+              now={now}
+              selectedDay={selectedDay}
+              onSelectDay={setPickedDay}
+              doses={doses}
+              hasMedications={medications.length > 0}
+              busy={busy}
+              permission={reminders.permission}
+              onRequestPermission={reminders.requestPermission}
+              onRecord={handleRecord}
+              onUndo={handleUndo}
+              onGoToCabinet={() => setTab('cabinet')}
+              onOpenWeek={() => setWeekOpen(true)}
+              alerts={reminders.alerts}
+              onDismissAlert={reminders.dismissAlert}
+              guidance={guidance}
+              medications={medications}
+            />
+          )}
+
+          {tab === 'cabinet' && (
+            <CabinetView
+              medications={medications}
+              references={references}
+              guidance={guidance}
+              findings={findings}
+              onAdd={() => openEditor({ medication: null, prefill: null })}
+              onEdit={(medication) => openEditor({ medication, prefill: null })}
+            />
+          )}
+
+          {tab === 'identify' && (
+            <IdentifyView
+              references={references}
+              medications={medications}
+              onAddToCabinet={(item) => openEditor({ medication: null, prefill: item })}
+            />
+          )}
+
+          {tab === 'recommendations' && (
+            <PremiumGate access={access} feature="Recommendations" onUpgrade={goToPlans}>
+              <RecommendationsView />
+            </PremiumGate>
+          )}
+
+          {tab === 'plans' && <PlansView />}
+        </div>
+      )}
+
+      {editor && (
+        <MedicationFormModal
+          key={editor.medication?.id ?? editor.prefill?.id ?? 'new'}
+          medication={editor.medication}
+          prefill={editor.prefill}
+          onClose={() => setEditor(null)}
+          onSave={handleSaveMedication}
+          onDelete={handleDeleteMedication}
+        />
+      )}
+    </AppShell>
+  );
+}
