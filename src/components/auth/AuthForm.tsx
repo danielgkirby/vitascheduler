@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { RESET_NEUTRAL_NOTICE, SIGNUP_NEUTRAL_NOTICE, requestPasswordReset, signIn, signUp } from '@/lib/auth';
+import { passwordRuleError } from '@/lib/passwordRules';
 import { recordVisitEvent, type PilotVisit } from '@/lib/pilot';
+import PasswordRequirements from '@/components/auth/PasswordRequirements';
 
 export type AuthMode = 'signup' | 'login' | 'reset';
 
@@ -12,8 +14,6 @@ interface AuthFormProps {
   /** Shown when the form first appears, e.g. an expired email link. */
   initialError?: string | null;
 }
-
-const MIN_PASSWORD_LENGTH = 8;
 
 export default function AuthForm({ mode, visit, onModeChange, initialError = null }: AuthFormProps) {
   const isSignup = mode === 'signup';
@@ -42,9 +42,12 @@ export default function AuthForm({ mode, visit, onModeChange, initialError = nul
       setErrorMessage('Please enter a valid email address.');
       return;
     }
-    if (isSignup && password.length < MIN_PASSWORD_LENGTH) {
-      setErrorMessage(`Your password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
-      return;
+    if (isSignup) {
+      const ruleError = passwordRuleError(password);
+      if (ruleError) {
+        setErrorMessage(ruleError);
+        return;
+      }
     }
     if (isSignup && password !== confirmPassword) {
       setErrorMessage('The two passwords do not match.');
@@ -120,11 +123,13 @@ export default function AuthForm({ mode, visit, onModeChange, initialError = nul
             autoComplete={isSignup ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder={isSignup ? 'At least 8 characters' : 'Your password'}
+            placeholder={isSignup ? 'Create a password' : 'Your password'}
             className="input-base"
             maxLength={72}
+            aria-describedby={isSignup ? 'signup-password-rules' : undefined}
             required
           />
+          {isSignup && <PasswordRequirements id="signup-password-rules" password={password} />}
         </div>
       )}
 

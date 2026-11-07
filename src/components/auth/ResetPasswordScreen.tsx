@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, KeyRound, Loader2 } from 'lucide-react';
+import PasswordRequirements from '@/components/auth/PasswordRequirements';
 import { setNewPassword, signOut } from '@/lib/auth';
-
-const MIN_PASSWORD_LENGTH = 8;
+import { passwordRuleError } from '@/lib/passwordRules';
 
 interface ResetPasswordScreenProps {
   /** Called once the new password is saved and the user continues into the app. */
@@ -19,8 +19,9 @@ export default function ResetPasswordScreen({ onDone }: ResetPasswordScreenProps
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setErrorMessage(`Your password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    const ruleError = passwordRuleError(password);
+    if (ruleError) {
+      setErrorMessage(ruleError);
       return;
     }
     if (password !== confirmPassword) {
@@ -89,11 +90,13 @@ export default function ResetPasswordScreen({ onDone }: ResetPasswordScreenProps
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 8 characters"
+                  placeholder="Create a password"
                   className="input-base"
                   maxLength={72}
+                  aria-describedby="reset-password-rules"
                   required
                 />
+                <PasswordRequirements id="reset-password-rules" password={password} />
               </div>
 
               <div>

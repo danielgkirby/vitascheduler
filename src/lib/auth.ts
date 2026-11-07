@@ -15,6 +15,9 @@ function describeAuthError(message: string): string {
   if (lower.includes('known to be weak') || lower.includes('weak password')) {
     return 'That password is too common or easy to guess. Choose a more unique password with at least 8 characters.';
   }
+  if (lower.includes('should contain')) {
+    return 'Your password needs at least 8 characters, one capital letter, and one symbol.';
+  }
   if (lower.includes('should be different')) return 'Choose a new password that is different from your current one.';
   if (lower.includes('for security purposes')) return 'Please wait a minute before requesting another email.';
   if (lower.includes('rate limit') || lower.includes('too many requests')) {

@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import Modal from '@/components/Modal';
+import PasswordRequirements from '@/components/auth/PasswordRequirements';
 import { changePassword } from '@/lib/auth';
+import { passwordRuleError } from '@/lib/passwordRules';
 
 interface PasswordDialogProps {
   onClose: () => void;
   onSaved: (message: string) => void;
 }
-
-const MIN_PASSWORD_LENGTH = 8;
 
 export default function PasswordDialog({ onClose, onSaved }: PasswordDialogProps) {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -25,8 +25,9 @@ export default function PasswordDialog({ onClose, onSaved }: PasswordDialogProps
       setErrorMessage('Enter your current password.');
       return;
     }
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setErrorMessage(`Your new password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    const ruleError = passwordRuleError(newPassword);
+    if (ruleError) {
+      setErrorMessage(ruleError);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -93,10 +94,12 @@ export default function PasswordDialog({ onClose, onSaved }: PasswordDialogProps
             autoComplete="new-password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="At least 8 characters"
+            placeholder="Create a password"
             className="input-base"
             maxLength={72}
+            aria-describedby="new-password-rules"
           />
+          <PasswordRequirements id="new-password-rules" password={newPassword} />
         </div>
         <div>
           <label htmlFor="confirm-new-password" className="label-base">
