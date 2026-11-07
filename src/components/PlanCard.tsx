@@ -22,7 +22,7 @@ export default function PlanCard({ plan, owned, checkingOut, disabled, onChoose 
           {isRecurring ? 'Recurring' : 'One-time'}
         </span>
       </div>
-      <p className="mt-2 text-sm text-slate-500">{plan.description}</p>
+      <p className="mt-2 flex-1 text-sm text-slate-500">{plan.description}</p>
       <p className="mt-6 text-3xl font-semibold tracking-tight text-slate-900">{formatPlanPrice(plan)}</p>
 
       <button
