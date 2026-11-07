@@ -5,6 +5,7 @@ import RefillAlerts from '@/components/RefillAlerts';
 import DueReminderBanner from '@/components/DueReminderBanner';
 import ReminderPermissionCard from '@/components/ReminderPermissionCard';
 import ShareScheduleButton from '@/components/ShareScheduleButton';
+import AddToCalendarButton from '@/components/AddToCalendarButton';
 import { formatTimeOfDay, localDateString } from '@/lib/dates';
 import { buildDailyDoses } from '@/lib/doses';
 import { buildDaySummary, DOSE_STATE_LABELS } from '@/lib/shareSchedule';
@@ -149,6 +150,7 @@ export default function TodayView({
           Weekly view
         </button>
         <div className="ml-auto flex items-center gap-2">
+          <AddToCalendarButton medications={medications} />
           <ShareScheduleButton title={`Schedule for ${dateLabel}`} text={shareText} />
           <button type="button" onClick={() => window.print()} className="btn-secondary">
             <Printer className="h-4 w-4 text-brand-600" aria-hidden="true" />
