@@ -9,7 +9,7 @@ export default function OnboardingLayout({ step, children }: { step: number; chi
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-20 max-w-3xl items-center justify-between px-4 sm:px-6">
           <img
-            src="/VitaScheduler_Blue_Wellness_Logo copy.png"
+            src="/vitascheduler-logo.png"
             alt="VitaScheduler logo"
             className="h-10 w-auto object-contain sm:h-12"
           />

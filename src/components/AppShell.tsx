@@ -34,7 +34,7 @@ export default function AppShell({ activeTab, onTabChange, children }: AppShellP
         <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-6 px-4 sm:h-24 sm:px-6">
           <div className="flex min-w-0 items-center">
             <img
-              src="/VitaScheduler_Blue_Wellness_Logo copy.png"
+              src="/vitascheduler-logo.png"
               alt="VitaScheduler logo"
               className="h-12 w-auto max-w-full object-contain sm:h-16"
             />

@@ -18,7 +18,7 @@ export default function WelcomeScreen() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-20 max-w-6xl items-center px-4 sm:h-24 sm:px-6">
           <img
-            src="/VitaScheduler_Blue_Wellness_Logo copy.png"
+            src="/vitascheduler-logo.png"
             alt="VitaScheduler logo"
             className="h-12 w-auto object-contain sm:h-16"
           />
