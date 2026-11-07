@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, Pill, Plus, RefreshCw } from 'lucide-react';
 import MedicationFormModal from '@/components/MedicationFormModal';
 import MedicationSearch from '@/components/onboarding/MedicationSearch';
+import SupplementForm from '@/components/onboarding/SupplementForm';
 import {
   completeOnboarding,
   fetchInteractionPairs,
@@ -11,8 +12,10 @@ import {
   fetchTimingGuidance,
   saveMedication,
 } from '@/lib/api';
-import { formatTimeOfDay } from '@/lib/dates';
+import { formatTimeOfDay, WEEKDAY_LABELS } from '@/lib/dates';
+import { isUsableSchedule } from '@/lib/doses';
 import { toMealClock } from '@/lib/mealTimes';
+import { trackAccountEvent, type PilotOperation } from '@/lib/pilot';
 import {
   CATEGORY_LABELS,
   type InteractionPair,
@@ -27,26 +30,35 @@ interface SetupData {
   timing: TimingGuidance[];
   pairs: InteractionPair[];
   medications: Medication[];
-  meals: MealClock;
+  meals: MealClock | null;
 }
 
 interface MedicationsStepProps {
+  isPilot: boolean;
+  userId: string;
   onFinish: () => void;
 }
 
 function scheduleLabel(medication: Medication): string {
   const times = medication.medication_schedules
-    .filter((s) => s.is_active)
-    .map((s) => formatTimeOfDay(s.time_of_day));
+    .filter(isUsableSchedule)
+    .map((s) => {
+      const days = s.days_of_week.length === 7 ? 'Every day' : s.days_of_week.map((day) => WEEKDAY_LABELS[day]).join(', ');
+      return `${formatTimeOfDay(s.time_of_day)} · ${days}`;
+    });
   return times.length > 0 ? times.join(', ') : 'Not scheduled';
 }
 
-export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
+export default function MedicationsStep({ isPilot, userId, onFinish }: MedicationsStepProps) {
   const [data, setData] = useState<SetupData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+
+  const onFailure = useCallback((operation: PilotOperation) => {
+    trackAccountEvent(userId, { event: 'operation_failed', operation });
+  }, [userId]);
 
   const loadAll = useCallback(async () => {
     setLoadError(null);
@@ -59,12 +71,15 @@ export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
         fetchProfile(),
       ]);
       const meals = profile ? toMealClock(profile) : null;
-      if (!meals) throw new Error('Set your meal times before adding medications.');
+      if (!profile || (!meals && !profile.meal_times_skipped)) {
+        throw new Error('Set your meal times before adding medications.');
+      }
       setData({ references, timing, pairs, medications, meals });
     } catch (err) {
+      onFailure('load_routine');
       setLoadError(err instanceof Error ? err.message : 'Could not load the medication list.');
     }
-  }, []);
+  }, [onFailure]);
 
   useEffect(() => {
     loadAll();
@@ -83,6 +98,7 @@ export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
       await completeOnboarding();
       onFinish();
     } catch (err) {
+      onFailure('complete_onboarding');
       setFinishError(err instanceof Error ? err.message : 'Could not finish setup. Please try again.');
       setFinishing(false);
     }
@@ -108,25 +124,31 @@ export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
     );
   }
 
+  const canFinish = data.medications.some((item) => item.name.trim() && item.medication_schedules.some(isUsableSchedule));
+
   return (
     <section className="animate-fade-up">
       <p className="text-sm font-semibold uppercase tracking-wider text-brand-700">Almost there</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">Add Your Medications</h1>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
+        {isPilot ? 'Set up your supplement routine' : 'Add your medications'}
+      </h1>
       <p className="mt-3 text-base text-slate-600">
-        Search for everything you take. Each item is placed at a suitable time of day and checked against the rest of
-        your cabinet. You can edit doses and schedules later in My Cabinet.
+        {isPilot
+          ? 'Start with one supplement and confirm when you take it. You can add more later in My Cabinet.'
+          : 'Search for everything you take. Each item is placed at a suitable time of day and checked against the rest of your cabinet. You can edit doses and schedules later in My Cabinet.'}
       </p>
 
-      <div className="mt-8">
-        <MedicationSearch
-          references={data.references}
-          medications={data.medications}
-          timing={data.timing}
-          pairs={data.pairs}
-          meals={data.meals}
-          onAdded={refreshCabinet}
-        />
-      </div>
+      {isPilot ? (
+        !canFinish && (
+          <div className="mt-8">
+            <SupplementForm {...data} onAdded={refreshCabinet} onFailure={onFailure} />
+          </div>
+        )
+      ) : data.meals && (
+        <div className="mt-8">
+          <MedicationSearch {...data} meals={data.meals} onAdded={refreshCabinet} onFailure={onFailure} />
+        </div>
+      )}
 
       <div className="mt-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -136,10 +158,12 @@ export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
               {data.medications.length} {data.medications.length === 1 ? 'item' : 'items'}
             </p>
           </div>
-          <button type="button" onClick={() => setFormOpen(true)} className="btn-secondary">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Medications
-          </button>
+          {!isPilot && (
+            <button type="button" onClick={() => setFormOpen(true)} className="btn-secondary">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add Medications
+            </button>
+          )}
         </div>
 
         {data.medications.length === 0 ? (
@@ -150,7 +174,7 @@ export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
         ) : (
           <ul className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
             {data.medications.map((medication) => (
-              <li key={medication.id} className="flex items-center justify-between gap-4 px-5 py-4 animate-fade-up">
+              <li key={medication.id} className="animate-fade-up flex flex-wrap items-center justify-between gap-2 px-5 py-4">
                 <div className="min-w-0">
                   <p className="truncate font-medium text-slate-900">{medication.name}</p>
                   <p className="text-sm text-slate-500">{CATEGORY_LABELS[medication.category]}</p>
@@ -188,7 +212,7 @@ export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
         <button
           type="button"
           onClick={handleFinish}
-          disabled={finishing}
+          disabled={!canFinish || finishing}
           className="btn-primary justify-center disabled:cursor-not-allowed disabled:opacity-50"
         >
           {finishing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

@@ -20,9 +20,10 @@ const OPTIONS: { value: HelpingFor; title: string; body: string; icon: typeof Us
 
 interface WhoStepProps {
   onSaved: () => void;
+  onFailure: () => void;
 }
 
-export default function WhoStep({ onSaved }: WhoStepProps) {
+export default function WhoStep({ onSaved, onFailure }: WhoStepProps) {
   const [selected, setSelected] = useState<HelpingFor | null>(null);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -35,6 +36,7 @@ export default function WhoStep({ onSaved }: WhoStepProps) {
       await saveHelpingFor(selected);
       onSaved();
     } catch (err) {
+      onFailure();
       setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
       setSaving(false);
     }

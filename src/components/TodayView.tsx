@@ -4,7 +4,8 @@ import DoseRow from '@/components/DoseRow';
 import RefillAlerts from '@/components/RefillAlerts';
 import DueReminderBanner from '@/components/DueReminderBanner';
 import ShareScheduleButton from '@/components/ShareScheduleButton';
-import { localDateString } from '@/lib/dates';
+import { formatTimeOfDay, localDateString } from '@/lib/dates';
+import { buildDailyDoses } from '@/lib/doses';
 import { buildDaySummary, DOSE_STATE_LABELS } from '@/lib/shareSchedule';
 import { addDays, startOfWeek } from '@/lib/week';
 import type { DailyDose, DoseStatus, Medication, MedicationGuidance } from '@/types';
@@ -93,6 +94,15 @@ export default function TodayView({
   const logged = doses.filter((d) => d.state === 'logged');
   const takenCount = logged.filter((d) => d.status === 'taken').length;
   const progress = doses.length === 0 ? 0 : Math.round((logged.length / doses.length) * 100);
+  const nextDose = useMemo(() => {
+    if (!isToday || doses.length > 0) return null;
+    for (let offset = 1; offset <= 7; offset++) {
+      const day = addDays(selectedDay, offset);
+      const [dose] = buildDailyDoses(medications, [], day, now);
+      if (dose) return { day, dose };
+    }
+    return null;
+  }, [doses.length, isToday, medications, now, selectedDay]);
 
   const shareText = useMemo(
     () =>
@@ -183,9 +193,14 @@ export default function TodayView({
           </h2>
           <p className="mt-1 max-w-sm text-sm text-slate-500">
             {hasMedications
-              ? 'Your schedules have no doses for this day. Enjoy the day off.'
+              ? 'Your schedules have no doses for this day.'
               : 'Add your vitamins, minerals, and prescriptions with a daily schedule to start getting reminders.'}
           </p>
+          {nextDose && (
+            <button type="button" className="btn-secondary mt-5" onClick={() => onSelectDay(nextDose.day)}>
+              Next dose: {nextDose.dose.medication.name} · {nextDose.day.toLocaleDateString([], { weekday: 'long' })} at {formatTimeOfDay(nextDose.dose.time)}
+            </button>
+          )}
           {!hasMedications && (
             <button type="button" onClick={onGoToCabinet} className="btn-primary mt-6">
               <Sparkles className="h-4 w-4" aria-hidden="true" />

@@ -9,6 +9,7 @@ const MEALS: MealKey[] = ['breakfast', 'lunch', 'dinner'];
 
 interface MealTimesDialogProps {
   current: MealTimes;
+  mealsOptional: boolean;
   sleep: SleepTimes;
   onClose: () => void;
   onSaved: (message: string) => void;
@@ -18,7 +19,7 @@ function toInputValue(time: string | null): string {
   return time ? time.slice(0, 5) : '';
 }
 
-export default function MealTimesDialog({ current, sleep, onClose, onSaved }: MealTimesDialogProps) {
+export default function MealTimesDialog({ current, mealsOptional, sleep, onClose, onSaved }: MealTimesDialogProps) {
   const [values, setValues] = useState<Record<MealKey, string>>({
     breakfast: toInputValue(current.breakfast_time),
     lunch: toInputValue(current.lunch_time),
@@ -35,7 +36,8 @@ export default function MealTimesDialog({ current, sleep, onClose, onSaved }: Me
     event.preventDefault();
     if (submitting) return;
 
-    if (MEALS.some((meal) => !values[meal])) {
+    const sleepOnly = mealsOptional && MEALS.every((meal) => !values[meal]);
+    if (!sleepOnly && MEALS.some((meal) => !values[meal])) {
       setErrorMessage('Choose a time for breakfast, lunch, and dinner.');
       return;
     }
@@ -43,16 +45,18 @@ export default function MealTimesDialog({ current, sleep, onClose, onSaved }: Me
     setSubmitting(true);
     setErrorMessage(null);
     try {
-      await saveMealTimes({
-        breakfast_time: values.breakfast,
-        lunch_time: values.lunch,
-        dinner_time: values.dinner,
-      });
+      if (!sleepOnly) {
+        await saveMealTimes({
+          breakfast_time: values.breakfast,
+          lunch_time: values.lunch,
+          dinner_time: values.dinner,
+        });
+      }
       await saveSleepTimes({
         wake_time: sleepValues.wake || null,
         bedtime: sleepValues.bedtime || null,
       });
-      onSaved('Your meal and sleep times have been saved. Existing medication schedules were not changed.');
+      onSaved(sleepOnly ? 'Your sleep times have been saved.' : 'Your meal and sleep times have been saved.');
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Could not save your meal times. Please try again.');
       setSubmitting(false);

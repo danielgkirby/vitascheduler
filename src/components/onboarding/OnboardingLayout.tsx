@@ -3,7 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 
 const STEPS = ['Account', 'Who you are helping', 'Meal times', 'Your medications'];
 
-export default function OnboardingLayout({ step, children }: { step: number; children: ReactNode }) {
+export default function OnboardingLayout({ step, children, isPilot = false }: { step: number; children: ReactNode; isPilot?: boolean }) {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
@@ -36,7 +36,7 @@ export default function OnboardingLayout({ step, children }: { step: number; chi
                     }`}
                   >
                     {done && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
-                    {label}
+                    {isPilot && number === 4 ? 'Your routine' : label}
                   </p>
                 </li>
               );
