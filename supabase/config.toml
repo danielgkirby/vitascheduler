@@ -4,5 +4,9 @@ verify_jwt = true
 [functions.stripe-webhook]
 verify_jwt = false
 
+[functions.medication-intelligence]
+verify_jwt = true
+import_map = './functions/deno.json'
+
 [functions.delete-account]
 verify_jwt = true

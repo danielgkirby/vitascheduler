@@ -1,3 +1,5 @@
+import type { GuidanceBundle, Intake } from '@intelligence/schema';
+
 export type MedicationCategory = 'prescription' | 'vitamin' | 'mineral' | 'supplement' | 'other';
 
 export const CATEGORY_LABELS: Record<MedicationCategory, string> = {
@@ -9,6 +11,8 @@ export const CATEGORY_LABELS: Record<MedicationCategory, string> = {
 };
 
 export interface Medication {
+  catalog_key?: string | null;
+  intake?: Intake | null;
   id: string;
   name: string;
   category: MedicationCategory;
@@ -94,6 +98,9 @@ export interface InteractionFinding {
 }
 
 export interface MedicationGuidance {
+  official?: GuidanceBundle;
+  prescribedDose?: string;
+  explanations?: string[];
   timing: TimingGuidance | null;
   interactions: InteractionFinding[];
 }
@@ -138,6 +145,8 @@ export interface Purchase {
 }
 
 export interface MedicationInput {
+  catalog_key?: string | null;
+  intake?: Intake | null;
   name: string;
   category: MedicationCategory;
   dosage: string | null;

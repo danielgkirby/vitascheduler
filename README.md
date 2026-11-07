@@ -1,0 +1,107 @@
+# VitaScheduler
+
+React, TypeScript, and Vite medication organizer using the existing **Bolt Database** and its Supabase-compatible authentication, Data API, and server functions. Keep this database in Bolt. The existing three-item free-plan trigger and ownership policies remain in place.
+
+## Workflow and architecture
+
+`ProductSearch` combines RxNorm products, a curated nutrient catalog, specific DSLD label IDs, and manual entry in the existing medication editor and onboarding flow. Medication autocomplete waits 350 ms and three characters, aborts old requests, and ignores late responses. Selecting an exact strength/form opens a DailyMed label/manufacturer chooser; only selection starts full-source retrieval and extraction.
+
+```text
+Search / optional bottle identity → user selects exact product and source
+  → authenticated medication-intelligence function → official-source retrieval
+  → source hash / shared cache → server AI adapter → strict evidence validation
+  → user confirms personal dose, frequency, weekdays, and fixed directions
+  → deterministic local solver → existing schedules → reminders and dose logs
+```
+
+The reusable implementation is in `supabase/functions/_shared/intelligence/`: `sources.ts`, `schema.ts`, `provider.ts`, `validation.ts`, `pipeline.ts`, `store.ts`, and `scheduler.ts`. The on-demand function and preload script call the same `runPipeline`. Browser code imports only the shared schemas, source search, validation, explanations, and solver; privileged cache writes and AI calls stay on the server.
+
+The solver preserves confirmed dose/frequency and fixed times, checks weekdays across the week boundary, meal intervals, source-supported separation, unavailable windows, and ingredient duplicates. It prefers three daily periods, can add others, and treats supported preferences as soft. Editing regenerates only the selected item; other schedules stay fixed. Unsatisfied hard rules return visible issues and no proposed times. Missing/rejected/stale guidance is identified as incomplete, never as evidence of safety. The app does not interpret free-text prescriptions: users must enter and confirm their required clocks.
+
+Existing `medications → medication_schedules → dose_logs` ownership is retained. Removing an item uses the existing cascade relationships; regenerating its schedules soft-disables old rows to preserve dose history. Notifications use the existing browser reminder workflow.
+
+## Sources and extraction
+
+| Source | Use |
+| --- | --- |
+| [RxNav / RxNorm](https://lhncbc.nlm.nih.gov/RxNav/APIs/RxNormAPIs.html) | Exact product autocomplete, canonical name, ingredients, form, RxCUI and available NDCs |
+| [DailyMed v2](https://dailymed.nlm.nih.gov/dailymed/app-support-web-services.cfm) | RxCUI-to-SET-ID selection and versioned SPL administration, indication, warning, and interaction sections |
+| [NIH ODS API](https://ods.od.nih.gov/api/) | General nutrient factsheets; official HTML fallback if XML is unavailable or unrecognized |
+| [NIH DSLD v9](https://api.ods.od.nih.gov/dsld/v9/) | Manufacturer directions and precautions for an explicitly selected label ID |
+| [openFDA labeling identifiers](https://open.fda.gov/apis/drug/label/) | Optional scanned-NDC-to-RxCUI fallback; its administration prose is not consumed |
+| [Groq structured outputs](https://console.groq.com/docs/structured-outputs) | Configurable server extraction adapter; no personal health records are sent |
+
+ODS information is clearly marked **general** and cannot generate product food/timing directions. DSLD records contain manufacturer label statements, not an NIH endorsement. RxNorm and DailyMed identifiers are verified together; no arbitrary manufacturer's package is attached to a selected label.
+
+The AI receives only public official sections and canonical product context. Strict JSON forbids dose, frequency, or schedule outputs. Every displayed medical fact must preserve a complete source paragraph, cite its section, and pass independent enum, wording, formulation, target, number, unit, interval, and direction checks. Short timing explanations use deterministic templates; medical purpose/warning prose stays quoted to avoid unverified paraphrases. Conditional, ambiguous, or unsupported instructions fail closed. Recognized omitted administration paragraphs also prevent a supported conversion. These conservative gates do not prove clinical completeness or replace an interaction knowledge base.
+
+Validation failures get **one** correction retry. A second failure is cached as rejected; valid but unsupported conversions are marked insufficient evidence. Neither becomes an active scheduling rule. The UI shows the source and uncertainty and permits the user to enter their own confirmed directions. It never recommends stopping a medication or changing dose/frequency.
+
+## Environment and pending activation
+
+Use Node 22.23+ (the scripts use Node's TypeScript stripping and environment-file support), then `npm ci`. For local browser configuration copy `.env.example` to ignored `.env` and set:
+
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`: the **existing Bolt** public endpoint/key.
+- `VITE_ENABLE_BOTTLE_SCAN=false`: optional experimental identity intake.
+
+Configure these **only in the existing server-function environment**, using `.env.server.example` as the names reference:
+
+- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`: existing Bolt server credentials.
+- `AI_PROVIDER=groq`, `AI_MODEL`, `GROQ_API_KEY`.
+- `APP_ORIGINS`: exact frontend origins, comma-separated; the example permits localhost only.
+
+The example model `openai/gpt-oss-20b` supports strict JSON and is listed on Groq's [free-plan limits](https://console.groq.com/docs/rate-limits); provider availability and account quotas can change. The runtime reads `AI_MODEL`; changing providers requires another adapter. No live AI request has been verified for this implementation. Never prefix server secrets with `VITE_`, print them, or commit them. Private environment files and browser test artifacts are ignored.
+
+**Created, not remotely applied:** `supabase/migrations/20261107030000_add_official_intelligence_cache.sql`. It adds:
+
+- `intelligence_sources`, `intelligence_extractions`, `intelligence_catalog`, and server-only attempt/rate-limit tables.
+- Authenticated read-only catalog access, server-only cache writes, and a service-only 12-requests/minute/user limiter.
+- Private `medications.catalog_key`, `medications.intake`, and `profiles.schedule_preferences`, retaining their existing owner policies.
+- Input validators and `NOT VALID` constraints that enforce new writes without scanning/rejecting historical rows during migration.
+
+Activation requires an authorized operator to apply **only this additive file** through the existing Bolt workflow, configure server secrets/origins, and deploy `medication-intelligence` with its shared modules and pinned `deno.json` import map. No activation was performed here. Do not run a broad migration push, claim/link another database, or apply the previously discussed 50-item change. Until the columns exist the editor keeps manual entry available and marks official scheduling unavailable.
+
+## Shared cache and preload
+
+Catalog keys distinguish RxCUI + DailyMed SET ID, ODS nutrient, or DSLD label ID. Source snapshots retain raw public response, SHA-256, version, sections, and retrieval time. Extractions retain schema/prompt versions, provider/model, status/confidence, evidence, errors, and last successful update. Users' doses, accounts, routines, and medication lists never enter this shared cache or the AI prompt.
+
+Validated entries are reused for 24 hours; the next request refreshes the official source and compares its hash. Unchanged content reuses the validated extraction. Changed content, schema, prompt, provider, or model triggers extraction again. A changed source's rejected result replaces the current pointer so obsolete rules do not remain active. Rejected/insufficient results have a five-minute negative cache. Browser scheduling refuses source rules older than 24 hours and requests reselection; there is no background refresh job.
+
+After authorized activation, place server-only values in ignored `.env.server.local` or the operator environment and run:
+
+```sh
+npm run preload:intelligence
+```
+
+This explicitly writes public cache rows and can call the AI provider. It preloads four common nutrients plus exact levothyroxine and metformin tablet labels listed in `catalog.ts`, using precisely the on-demand pipeline. Each result prints its key/status, never raw source or secrets. Rejected/unavailable entries set a failing exit code. **Preload has not been run.**
+
+## Development and checks
+
+```sh
+npm run dev
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run check:browser-secrets
+npm run verify:rls
+npm run test:e2e
+```
+
+Vitest uses synthetic rules for clinical-looking solver/validation fixtures; these are not actual medical recommendations. Tests cover debounce/abort/late results, normalization, DailyMed/ODS/DSLD adapters, evidence/schema rejection, cache/hash/version changes, correction retry, shared preload/on-demand behavior, solver constraints, saving fixed directions, duplicate ingredients, the cap message, server access boundaries, catalog policy definitions, and provider privacy. `check:browser-secrets` scans built artifacts for private variable names and locally configured secret/test-account values without printing values.
+
+`verify:rls` reads ignored `.env.rls-test.local` containing `SUPABASE_TEST_USER_A_EMAIL`, `SUPABASE_TEST_USER_A_PASSWORD`, `SUPABASE_TEST_USER_B_EMAIL`, and `SUPABASE_TEST_USER_B_PASSWORD`, plus the public browser endpoint/key. Use two dedicated empty accounts. It creates disposable synthetic medication/schedule/log records, tests both directions of cross-user CRUD denial, owner-transfer denial, profiles and anonymous reads, and verifies the fourth free item returns `FREE_LIMIT_REACHED`. Cleanup targets only generated IDs. New catalog write-denial checks run only when those tables are accessible; otherwise the script explicitly reports them unverified. No administrative credentials or database claim are involved.
+
+The Playwright happy path is `tests/e2e/intelligence.spec.ts`. After backend activation and a working AI/cache setup, install Chromium with `npx playwright install chromium`, set `E2E_BASE_URL` and `E2E_INTELLIGENCE_READY=true`, and run `npm run test:e2e`. It signs in, adds an exact drug and Vitamin D, requires validated official evidence and source links, generates schedules, logs one dose, checks account B cannot read the records, and cleans its synthetic rows. It temporarily changes and restores account A's onboarding flag. Tracing, video, and screenshots are off to avoid credential artifacts. Without the explicit prerequisites it reports **skipped**, never a live success.
+
+## Verification record and limitations
+
+Implementation checks on 2026-11-06 (local date): type checking, linting, **67 unit tests in 8 files**, production build, and browser secret scan passed. Playwright reported **1 skipped**. The build emitted a 520 kB chunk-size warning and harmless dependency comment-annotation warnings. Live normal-key two-account isolation and the unchanged three-item cap passed, with fixtures cleaned. Read-only public smoke checks retrieved the selected levothyroxine/metformin DailyMed labels, three substantive Vitamin D ODS sections, and two DSLD label-994 direction/precaution sections. ODS returned intermittent 403s; source failures remain explicit.
+
+Remote migration history, exact deployed SQL definitions, the new cache grants/preferences/rate-limit RPC, Deno deployment/runtime behavior, live Groq extraction, preload results, and the full browser workflow are **not independently verified**. The browser test was skipped because the required backend/configuration is not active. No remote schema, function deployment, plan-limit change, or persistent medical fixture was made.
+
+Current bounds: 3 MB/source response, 50,000 public source characters/model request, 6,000 output tokens, one retry, and 150,000 solver search visits. Long, conditional, multi-interval, asymmetric, or formulation-mixed paragraphs can be rejected instead of scheduled. Overnight routines, PRN/taper regimens, and varied per-day frequencies require manual timing review. Class ontology and ingredient synonym/nested-blend coverage are incomplete; no exhaustive interaction or total-dose assessment is claimed. The solver uses bounded deterministic preference search, not a proof of optimal convenience.
+
+Bottle intake is disabled by default. With `VITE_ENABLE_BOTTLE_SCAN=true`, native `BarcodeDetector` is attempted before existing local Tesseract OCR through a `BottleReader` abstraction. OCR extracts identity/strength/form/NDC only, requires user confirmation, and never supplies guidance or frequency. Native barcode coverage and real bottle accuracy remain unverified; UPCs are not assumed to be NDCs. OCR may download worker/language assets, but no paid vision service or image upload was added.
+
+The inherited medication/schedule save spans multiple Data API requests, so a network failure can leave a partial save; refresh and review before retrying. Inventory still changes by one unit per logged dose and does not parse the prescribed amount. Reminders require the browser application and permission. These limitations are not clinical assurances.
