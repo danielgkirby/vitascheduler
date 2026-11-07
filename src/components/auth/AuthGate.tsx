@@ -1,12 +1,15 @@
 import { useEffect, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
+import ResetPasswordScreen from '@/components/auth/ResetPasswordScreen';
 import WelcomeScreen from '@/components/auth/WelcomeScreen';
 import OnboardingGate from '@/components/onboarding/OnboardingGate';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { usePasswordRecovery } from '@/hooks/usePasswordRecovery';
 import { clearPilotVisit, flushAccountEvents, setPilotAnalyticsAccount } from '@/lib/pilot';
 
 export default function AuthGate({ children }: { children: (userId: string) => ReactNode }) {
   const userId = useAuthSession();
+  const { recovering, finishRecovery } = usePasswordRecovery();
 
   useEffect(() => {
     setPilotAnalyticsAccount(userId ?? null);
@@ -26,6 +29,10 @@ export default function AuthGate({ children }: { children: (userId: string) => R
   }
 
   if (!userId) return <WelcomeScreen />;
+
+  // Opened from a "reset your password" email: Supabase has signed the user in,
+  // but they must choose a new password before using the app.
+  if (recovering) return <ResetPasswordScreen onDone={finishRecovery} />;
 
   return <OnboardingGate key={userId} userId={userId}>{children(userId)}</OnboardingGate>;
 }
