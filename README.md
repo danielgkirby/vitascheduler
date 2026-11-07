@@ -1,5 +1,20 @@
 # VitaScheduler gym pilot
 
+## iPhone app with Capacitor
+
+Capacitor packages the existing Vite web app inside an iOS app. The React screens stay in `src/`; `ios/` is the Xcode project. The older, untracked `mobile/` Expo experiment is separate from this setup.
+
+### First run
+
+1. Install Node.js 22 or newer and Xcode 26 or newer. Open Xcode once and complete its first-run setup.
+2. In the repository root, run `npm ci`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` for the Supabase project you intend to test. These are embedded into the web bundle, so use a public anon key and never a service-role key.
+3. Run `npm run build:ios`. This builds the web app into `dist/` and copies that build into `ios/`. Run it again after each web-code change you want to see in the iPhone app.
+4. Run `npm run ios:open`. In Xcode, select an iPhone simulator, then press the Play button. For a physical iPhone, connect and trust the phone, choose it as the run destination, and select your Apple development team under **Signing & Capabilities** before pressing Play.
+
+The initial bundle identifier is `com.grantrooney.vitascheduler` in `capacitor.config.ts` and the Xcode project. Confirm the final identifier before creating the App Store Connect app record or distributing through TestFlight.
+
+The app currently uses browser banners and sound for dose reminders, which need the app open. Background iPhone notifications require a separate native notification implementation. Test sign-in, email confirmation, scanning, and billing on a real device before distributing a beta; confirmation and checkout links may return to the web app instead of the installed app. TestFlight also requires an Apple Developer account, app signing, and an uploaded iOS build.
+
 ## Prepare the test project
 
 1. Apply the repository migrations to a disposable or staging Supabase project. In its SQL Editor, run this preflight before creating test accounts. Expect four rows and four true checks.
