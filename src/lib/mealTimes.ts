@@ -42,17 +42,48 @@ export function sleepTimeOptions(kind: 'wake' | 'bedtime'): MealTimeOption[] {
   return timeOptionsBetween(SLEEP_TIME_RANGES[kind]);
 }
 
-export function hasMealTimes(times: MealTimes): boolean {
-  return Boolean(times.breakfast_time && times.lunch_time && times.dinner_time);
+const MEAL_KEYS: MealKey[] = ['breakfast', 'lunch', 'dinner'];
+
+function mealTime(times: MealTimes, meal: MealKey): string | null {
+  return times[`${meal}_time`];
 }
 
+/** True when every meal has a time. */
+export function hasMealTimes(times: MealTimes): boolean {
+  return MEAL_KEYS.every((meal) => Boolean(mealTime(times, meal)));
+}
+
+/** True when at least one meal has a time (people may pick "None" for meals they skip). */
+export function hasAnyMealTime(times: MealTimes): boolean {
+  return MEAL_KEYS.some((meal) => Boolean(mealTime(times, meal)));
+}
+
+/**
+ * Whether the onboarding meal step is done: the person gave at least one meal time, or
+ * answered that they have no regular meals / skipped the step (meal_times_skipped).
+ * Must match the database rule in save_onboarding_item and complete_onboarding.
+ */
+export function mealStepDone(profile: MealTimes & { meal_times_skipped: boolean }): boolean {
+  return profile.meal_times_skipped || hasAnyMealTime(profile);
+}
+
+/** The meals the person eats, or null if they gave no meal times at all. */
 export function toMealClock(times: MealTimes): MealClock | null {
-  if (!hasMealTimes(times)) return null;
-  return {
-    breakfast: times.breakfast_time!.slice(0, 5),
-    lunch: times.lunch_time!.slice(0, 5),
-    dinner: times.dinner_time!.slice(0, 5),
-  };
+  const clock: MealClock = {};
+  for (const meal of MEAL_KEYS) {
+    const time = mealTime(times, meal);
+    if (time) clock[meal] = time.slice(0, 5);
+  }
+  return Object.keys(clock).length > 0 ? clock : null;
+}
+
+/** e.g. "Breakfast None · Lunch 12:00 PM · Dinner 6:30 PM", or null when nothing is set. */
+export function describeMealTimes(times: MealTimes): string | null {
+  if (!hasAnyMealTime(times)) return null;
+  return MEAL_KEYS.map((meal) => {
+    const time = mealTime(times, meal);
+    return `${MEAL_LABELS[meal]} ${time ? formatTimeOfDay(time) : 'None'}`;
+  }).join(' · ');
 }
 
 function toMinutes(time: string): number {

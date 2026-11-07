@@ -115,7 +115,8 @@ export interface MealTimes {
   dinner_time: string | null;
 }
 
-export type MealClock = Record<MealKey, string>;
+/** The meals a person eats, as "HH:MM". A meal they skip ("None") is simply missing. */
+export type MealClock = Partial<Record<MealKey, string>>;
 
 export interface SleepTimes {
   wake_time: string | null;

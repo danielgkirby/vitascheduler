@@ -15,7 +15,7 @@ import {
 import { formatTimeOfDay, WEEKDAY_LABELS } from '@/lib/dates';
 import { syncDoseNotifications } from '@/lib/doseNotifications';
 import { isUsableSchedule } from '@/lib/doses';
-import { toMealClock } from '@/lib/mealTimes';
+import { mealStepDone, toMealClock } from '@/lib/mealTimes';
 import { trackAccountEvent, type PilotOperation } from '@/lib/pilot';
 import {
   CATEGORY_LABELS,
@@ -75,7 +75,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
         fetchProfile(),
       ]);
       const meals = profile ? toMealClock(profile) : null;
-      if (!profile || (!meals && !profile.meal_times_skipped)) {
+      if (!profile || !mealStepDone(profile)) {
         throw new Error('Set your meal times before adding medications.');
       }
       setData({ references, timing, pairs, medications, meals });
@@ -153,7 +153,8 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
             <SupplementForm {...data} onAdded={refreshCabinet} onFailure={onFailure} />
           </div>
         )
-      ) : data.meals && (
+      ) : (
+        // Shown even without meal times: placement then uses default times of day.
         <div className="mt-8">
           <MedicationSearch onReview={(name, category) => { setProductCategory(category); setProductName(name); setFormOpen(true); }} {...data} meals={data.meals} onAdded={refreshCabinet} onFailure={onFailure} />
         </div>

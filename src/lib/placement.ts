@@ -43,33 +43,35 @@ function toClock(minutes: number): string {
   return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
 }
 
-function anchorForGuidance(guidance: TimingGuidance, meals: MealClock): Anchor {
+/** Anchors to the meal for this time slot; null when the person skips that meal. */
+function anchorForGuidance(guidance: TimingGuidance, meals: MealClock): Anchor | null {
   switch (guidance.time_slot) {
     case 'morning':
-      return { label: MEAL_LABELS.breakfast, minutes: minutesOfDay(meals.breakfast) };
+      return meals.breakfast ? { label: MEAL_LABELS.breakfast, minutes: minutesOfDay(meals.breakfast) } : null;
     case 'midday':
-      return { label: MEAL_LABELS.lunch, minutes: minutesOfDay(meals.lunch) };
+      return meals.lunch ? { label: MEAL_LABELS.lunch, minutes: minutesOfDay(meals.lunch) } : null;
     case 'evening':
-      return { label: MEAL_LABELS.dinner, minutes: minutesOfDay(meals.dinner) };
+      return meals.dinner ? { label: MEAL_LABELS.dinner, minutes: minutesOfDay(meals.dinner) } : null;
     case 'bedtime':
-      return {
-        label: 'Bedtime',
-        minutes: Math.min(
-          minutesOfDay(meals.dinner) + BEDTIME_AFTER_DINNER_MINUTES,
-          LATEST_START_MINUTES,
-        ),
-      };
+      return meals.dinner
+        ? {
+            label: 'Bedtime',
+            minutes: Math.min(minutesOfDay(meals.dinner) + BEDTIME_AFTER_DINNER_MINUTES, LATEST_START_MINUTES),
+          }
+        : null;
   }
 }
 
-function leastBusyMealAnchor(cabinet: Medication[], meals: MealClock): Anchor {
+/** The meal with the fewest doses near it, among the meals the person actually eats. */
+function leastBusyMealAnchor(cabinet: Medication[], meals: MealClock): Anchor | null {
   const schedules = cabinet
     .flatMap((m) => m.medication_schedules)
     .filter((s) => s.is_active && s.days_of_week.length > 0);
-  const candidates = MEAL_ORDER.map((key) => ({
-    label: MEAL_LABELS[key],
-    minutes: minutesOfDay(meals[key]),
-  }));
+  const candidates = MEAL_ORDER.flatMap((key) => {
+    const time = meals[key];
+    return time ? [{ label: MEAL_LABELS[key], minutes: minutesOfDay(time) }] : [];
+  });
+  if (candidates.length === 0) return null;
   const loads = candidates.map(
     (candidate) =>
       schedules.filter(
@@ -88,9 +90,10 @@ export function planMedication(
 ): MedicationPlan {
   const guidance = findTimingForName(name, timing);
   const slot = guidance?.time_slot ?? 'morning';
-  let anchor = { label: SLOT_LABELS[slot], minutes: minutesOfDay(SLOT_TIMES[slot]) };
+  let anchor: Anchor = { label: SLOT_LABELS[slot], minutes: minutesOfDay(SLOT_TIMES[slot]) };
   if (meals) {
-    anchor = guidance ? anchorForGuidance(guidance, meals) : leastBusyMealAnchor(cabinet, meals);
+    // Falls back to the default slot time when the person skips the relevant meal(s).
+    anchor = (guidance ? anchorForGuidance(guidance, meals) : leastBusyMealAnchor(cabinet, meals)) ?? anchor;
   }
   const base = anchor.minutes;
 

@@ -65,7 +65,7 @@ export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeSt
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <label htmlFor={fieldId} className="label-base mt-4">
-                Meal Time:
+                {MEAL_LABELS[key]} time
               </label>
               <select
                 id={fieldId}
