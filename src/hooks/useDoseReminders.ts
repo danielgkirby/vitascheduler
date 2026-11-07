@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { formatTimeOfDay } from '@/lib/dates';
+import { buildDoseNotification, showReminderNotification } from '@/lib/notifications';
 import type { DailyDose } from '@/types';
 
 function playReminderTone(): void {
@@ -56,6 +58,10 @@ export function useDoseReminders(dueDoses: DailyDose[], dayKey: string) {
     saveAnnounced(announced.current);
     setPending((current) => [...current, ...fresh]);
     playReminderTone();
+    // Also show a system notification (lock screen / notification shade) when the user has
+    // allowed it. It silently does nothing otherwise; the in-app banner still appears.
+    const notification = buildDoseNotification(fresh, dayKey, formatTimeOfDay);
+    if (notification) void showReminderNotification(notification);
   }, [dueDoses, dayKey]);
 
   const dismiss = useCallback((dose: DailyDose) => {

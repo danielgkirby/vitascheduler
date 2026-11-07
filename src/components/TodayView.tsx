@@ -3,6 +3,7 @@ import { CalendarCheck, CalendarDays, Pill, Printer, Sparkles } from 'lucide-rea
 import DoseRow from '@/components/DoseRow';
 import RefillAlerts from '@/components/RefillAlerts';
 import DueReminderBanner from '@/components/DueReminderBanner';
+import ReminderPermissionCard from '@/components/ReminderPermissionCard';
 import ShareScheduleButton from '@/components/ShareScheduleButton';
 import { formatTimeOfDay, localDateString } from '@/lib/dates';
 import { buildDailyDoses } from '@/lib/doses';
@@ -178,6 +179,8 @@ export default function TodayView({
           </div>
         </section>
       )}
+
+      {isToday && <ReminderPermissionCard />}
 
       <DueReminderBanner reminders={reminders} onDismiss={onDismissReminder} />
 
