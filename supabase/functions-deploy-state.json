@@ -1,0 +1,13 @@
+{
+  "projectId": "72722930",
+  "functions": {
+    "create-checkout": {
+      "hasChanged": false,
+      "hash": "a7942b45f2e91e9785fc8dc8e9855e9255253f3d915d512325c8e248ccae5036"
+    },
+    "stripe-webhook": {
+      "hasChanged": false,
+      "hash": "c5d4203c5c558e520cec2ffd2b4131b922bc271148b742eb20b7b7abc88e201a"
+    }
+  }
+}
