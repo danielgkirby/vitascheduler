@@ -1,8 +1,11 @@
+import { Capacitor } from '@capacitor/core';
 import type { DailyDose } from '@/types';
 
 /**
  * Where this device stands on showing system (lock-screen) dose reminders.
- * - unsupported:   the browser has no Notification or service worker support.
+ * - unsupported:   the browser has no Notification or service worker support, or this is
+ *                  the native iPhone app, which schedules its own local notifications
+ *                  (see doseNotifications.ts) — showing web ones too would double up.
  * - needs-install: iPhone/iPad Safari only allows web notifications after
  *                  "Add to Home Screen" and opening the app from that icon.
  * - default:       supported, but the user hasn't been asked yet.
@@ -16,12 +19,16 @@ export interface NotificationEnv {
   permission?: NotificationPermission;
   isIOS: boolean;
   isStandalone: boolean;
+  /** Running inside the Capacitor native app rather than a browser. */
+  isNativeApp?: boolean;
 }
 
 export const SERVICE_WORKER_URL = '/sw.js';
 const NOTIFICATION_ICON = '/icons/icon-192.png';
 
 export function reminderPermissionState(env: NotificationEnv): ReminderPermission {
+  // The native app has its own notifications, so the web ones stay out of the way there.
+  if (env.isNativeApp) return 'unsupported';
   // Check iOS first: outside the installed app Safari hides the Notification API entirely,
   // so "unsupported" would be misleading — installing the app fixes it.
   if (env.isIOS && !env.isStandalone) return 'needs-install';
@@ -45,7 +52,12 @@ export function readNotificationEnv(): NotificationEnv {
     permission: hasNotification ? window.Notification.permission : undefined,
     isIOS,
     isStandalone,
+    isNativeApp: Capacitor.isNativePlatform(),
   };
+}
+
+function inNativeApp(): boolean {
+  return typeof window !== 'undefined' && Capacitor.isNativePlatform();
 }
 
 export interface ReminderNotification {
@@ -105,7 +117,7 @@ export function buildDoseNotification(
 }
 
 export function registerReminderServiceWorker(): void {
-  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator) || inNativeApp()) return;
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(SERVICE_WORKER_URL).catch(() => {
       // Reminders fall back to the in-app banner; nothing else depends on the worker.
@@ -126,7 +138,7 @@ export async function requestReminderPermission(): Promise<ReminderPermission> {
 }
 
 export async function showReminderNotification(notification: ReminderNotification): Promise<boolean> {
-  if (!('Notification' in window) || window.Notification.permission !== 'granted') return false;
+  if (inNativeApp() || !('Notification' in window) || window.Notification.permission !== 'granted') return false;
   const options: NotificationOptions = {
     body: notification.body,
     tag: notification.tag,

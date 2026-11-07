@@ -33,6 +33,11 @@ describe('reminderPermissionState', () => {
     expect(reminderPermissionState(env({ hasServiceWorker: false }))).toBe('unsupported');
   });
 
+  it('stays out of the native app, which has its own notifications', () => {
+    expect(reminderPermissionState(env({ isNativeApp: true, permission: 'granted' }))).toBe('unsupported');
+    expect(reminderPermissionState(env({ isNativeApp: true, isIOS: true }))).toBe('unsupported');
+  });
+
   it('passes through default, granted, and denied', () => {
     expect(reminderPermissionState(env({ permission: 'default' }))).toBe('default');
     expect(reminderPermissionState(env({ permission: 'granted' }))).toBe('granted');

@@ -11,7 +11,7 @@ ALTER TABLE vitascheduler_private.pilot_events ADD CONSTRAINT pilot_events_event
   'meal_step_saved', 'meal_step_skipped', 'supplement_added', 'routine_created',
   'session_started', 'dose_logged', 'operation_failed',
   'reminders_enabled', 'reminder_shown', 'reminder_opened',
-  -- From the sign-in tracking migration; listed here so applying either one last keeps both.
+  -- Already allowed by the sign-in tracking migration (20261107200100); kept so it isn't removed.
   'signed_in'
 ));
 
