@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, BellRing, CalendarCheck, ShieldAlert } from 'lucide-react';
 import AuthForm, { type AuthMode } from '@/components/auth/AuthForm';
+import { clearLinkError, peekLinkError } from '@/lib/passwordRecovery';
 import { getPilotVisit, recordVisitEvent } from '@/lib/pilot';
 
 const HIGHLIGHTS = [
@@ -11,9 +12,21 @@ const HIGHLIGHTS = [
 
 type WelcomeView = 'welcome' | AuthMode;
 
+const VIEW_TEXT: Record<AuthMode, { title: string; subtitle: string }> = {
+  signup: { title: 'Create your account', subtitle: 'Enter your email and a password to begin.' },
+  login: { title: 'Welcome back', subtitle: 'Log in to see today’s routine.' },
+  reset: { title: 'Reset your password', subtitle: 'Enter your account email and we’ll send you a link to choose a new password.' },
+};
+
 export default function WelcomeScreen() {
-  const [view, setView] = useState<WelcomeView>('welcome');
+  // An expired or invalid email link opens straight to log in with an explanation.
+  const [linkError] = useState(peekLinkError);
+  const [view, setView] = useState<WelcomeView>(() => (linkError ? 'login' : 'welcome'));
   const [visit] = useState(getPilotVisit);
+
+  useEffect(() => {
+    clearLinkError();
+  }, []);
 
   useEffect(() => {
     if (view === 'welcome') void recordVisitEvent(visit, { event: 'landing_view' });
@@ -66,13 +79,9 @@ export default function WelcomeScreen() {
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back
               </button>
-              <h2 className="text-xl font-semibold text-slate-900">
-                {view === 'signup' ? 'Create your account' : 'Welcome back'}
-              </h2>
-              <p className="mt-1 mb-6 text-sm text-slate-500">
-                {view === 'signup' ? 'Enter your email and a password to begin.' : 'Log in to see today’s routine.'}
-              </p>
-              <AuthForm mode={view} visit={visit} onModeChange={setView} />
+              <h2 className="text-xl font-semibold text-slate-900">{VIEW_TEXT[view].title}</h2>
+              <p className="mt-1 mb-6 text-sm text-slate-500">{VIEW_TEXT[view].subtitle}</p>
+              <AuthForm mode={view} visit={visit} onModeChange={setView} initialError={linkError} />
             </div>
           )}
         </section>
