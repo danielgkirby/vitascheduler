@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { FREE_LIMIT_MESSAGE } from '@/lib/entitlements';
+import { FreeLimitError } from '@/lib/entitlements';
 import type {
   DoseLog,
   DoseStatus,
@@ -110,7 +110,7 @@ export async function saveMedication(
       .insert(input)
       .select('id')
       .single();
-    if (error?.message?.includes('FREE_LIMIT_REACHED')) throw new Error(FREE_LIMIT_MESSAGE);
+    if (error?.message?.includes('FREE_LIMIT_REACHED')) throw new FreeLimitError();
     assertNoError(error, 'Could not save medication');
     if (!data) throw new Error('Could not save medication. Please try again.');
     medicationId = data.id as string;
