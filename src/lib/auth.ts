@@ -1,35 +1,31 @@
 import { supabase } from '@/lib/supabase';
-import { recordVisitEvent, type PilotVisit } from '@/lib/pilot';
 
 export interface Credentials {
   email: string;
   password: string;
 }
 
-export const SIGNUP_NEUTRAL_NOTICE = 'If you receive a confirmation email, follow its link before logging in.';
+export const SIGNUP_NEUTRAL_NOTICE = 'Your account is ready. Log in with your email and password.';
 
 function describeAuthError(message: string): string {
   const lower = message.toLowerCase();
   if (lower.includes('invalid login credentials')) return 'That email and password do not match an account.';
   if (lower.includes('email not confirmed')) return 'Please confirm your email address before logging in.';
   if (lower.includes('password should be at least')) return 'Your password must be at least 8 characters.';
+  if (lower.includes('known to be weak') || lower.includes('weak password')) {
+    return 'That password is too common or easy to guess. Choose a more unique password with at least 8 characters.';
+  }
+  if (lower.includes('rate limit') || lower.includes('too many requests')) {
+    return 'Too many attempts. Please wait a few minutes and try again.';
+  }
   if (lower.includes('failed to fetch') || lower.includes('network')) {
     return 'Network error. Check your connection and try again.';
   }
   return 'Something went wrong. Please try again.';
 }
 
-export async function signUp({ email, password }: Credentials, visit: PilotVisit): Promise<{ signedIn: boolean }> {
-  const started = await recordVisitEvent(visit, { event: 'onboarding_started' });
-  const viewed = await recordVisitEvent(visit, { event: 'step_view', step: 'signup' });
-  if (visit.ref && (!started || !viewed)) {
-    throw new Error('Could not register your invitation. Check your connection and try again.');
-  }
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { data: { pilot_visit_id: visit.id } },
-  });
+export async function signUp({ email, password }: Credentials): Promise<{ signedIn: boolean }> {
+  const { data, error } = await supabase.auth.signUp({ email, password });
   if (error) {
     // Do not reveal whether this email already has an account.
     if (error.message.toLowerCase().includes('already registered')) return { signedIn: false };
