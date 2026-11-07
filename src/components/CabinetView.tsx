@@ -7,10 +7,8 @@ import { identifyReference } from '@/lib/guidance';
 import { daysRemaining, isRunningLow } from '@/lib/supply';
 import { CATEGORY_LABELS, type InteractionFinding, type Medication, type MedicationCategory, type MedicationGuidance, type ReferenceItem } from '@/types';
 import { formatTimeOfDay, WEEKDAY_LABELS } from '@/lib/dates';
-import type { Plan } from '@/lib/placement';
 
 interface CabinetViewProps {
-  sourceReview?: Plan;
   medications: Medication[];
   references: ReferenceItem[];
   guidance: Map<string, MedicationGuidance>;
@@ -29,15 +27,7 @@ const CATEGORY_STYLES: Record<MedicationCategory, string> = {
   other: 'bg-zinc-100 text-zinc-700 ring-zinc-300',
 };
 
-function describeDays(days: number[]): string {
-  if (days.length === 7) return 'Every day';
-  const weekdays = [1, 2, 3, 4, 5];
-  if (days.length === 5 && weekdays.every((d) => days.includes(d))) return 'Weekdays';
-  if (days.length === 2 && days.includes(0) && days.includes(6)) return 'Weekends';
-  return [...days].sort((a, b) => a - b).map((d) => WEEKDAY_LABELS[d]).join(', ');
-}
-
-export default function CabinetView({ medications, references, guidance, findings, sourceReview, onAdd, onEdit }: CabinetViewProps) {
+export default function CabinetView({ medications, references, guidance, findings, onAdd, onEdit }: CabinetViewProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | MedicationCategory>('all');
 
@@ -69,7 +59,7 @@ export default function CabinetView({ medications, references, guidance, finding
         </button>
       </header>
 
-      <InteractionSummary findings={findings} medicationCount={medications.length} sourceReview={sourceReview} />
+      <InteractionSummary findings={findings} medicationCount={medications.length} />
 
       <RefillAlerts medications={medications} />
 
@@ -141,6 +131,14 @@ export default function CabinetView({ medications, references, guidance, finding
   );
 }
 
+function describeDays(days: number[]): string {
+  if (days.length === 7) return 'Every day';
+  const weekdays = [1, 2, 3, 4, 5];
+  if (days.length === 5 && weekdays.every((d) => days.includes(d))) return 'Weekdays';
+  if (days.length === 2 && days.includes(0) && days.includes(6)) return 'Weekends';
+  return [...days].sort((a, b) => a - b).map((d) => WEEKDAY_LABELS[d]).join(', ');
+}
+
 function SupplyLine({ medication }: { medication: Medication }) {
   const low = isRunningLow(medication);
   const days = daysRemaining(medication);
@@ -171,7 +169,9 @@ function MedicationCard({
 
   return (
     <li>
-      <div
+      <button
+        type="button"
+        onClick={onEdit}
         className="group flex h-full w-full flex-col rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20"
       >
         <div className="flex items-start justify-between gap-3">
@@ -219,8 +219,7 @@ function MedicationCard({
             <p className="text-slate-500">Not in the reference library. Check the label or ask a pharmacist.</p>
           )}
         </div>
-        <button type="button" onClick={onEdit} className="btn-secondary mt-4">Edit directions and schedule</button>
-      </div>
+      </button>
     </li>
   );
 }

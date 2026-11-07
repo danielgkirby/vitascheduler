@@ -23,6 +23,7 @@ export default function DoseRow({ dose, guidance, busy, onRecord, onUndo }: Dose
   const detail = [medication.dosage, medication.form].filter(Boolean).join(' · ');
   const isTaken = dose.status === 'taken';
   const isSkipped = dose.state === 'logged' && dose.status === 'skipped';
+  const isPostponed = dose.state === 'logged' && dose.status === 'postponed';
 
   return (
     <li
@@ -90,6 +91,29 @@ export default function DoseRow({ dose, guidance, busy, onRecord, onUndo }: Dose
               Undo
             </button>
           </>
+        )}
+        {isPostponed && (
+          <>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1.5 text-sm font-medium text-teal-700">
+              <Clock className="h-4 w-4" aria-hidden="true" />
+              Postponed
+            </span>
+            <button type="button" onClick={onUndo} disabled={busy} className="btn-secondary !px-3 !py-2 text-xs">
+              <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Undo
+            </button>
+          </>
+        )}
+        {dose.state === 'due' && (
+          <button
+            type="button"
+            onClick={() => onRecord('postponed')}
+            disabled={busy}
+            className="btn-secondary !px-3 !py-2 text-sm"
+          >
+            <Clock className="h-4 w-4" aria-hidden="true" />
+            Postpone
+          </button>
         )}
         {dose.state !== 'logged' && (
           <button

@@ -1,5 +1,3 @@
-import type { GuidanceBundle, Intake } from '@intelligence/schema';
-
 export type MedicationCategory = 'prescription' | 'vitamin' | 'mineral' | 'supplement' | 'other';
 
 export const CATEGORY_LABELS: Record<MedicationCategory, string> = {
@@ -11,8 +9,6 @@ export const CATEGORY_LABELS: Record<MedicationCategory, string> = {
 };
 
 export interface Medication {
-  catalog_key?: string | null;
-  intake?: Intake | null;
   id: string;
   name: string;
   category: MedicationCategory;
@@ -36,7 +32,7 @@ export interface MedicationSchedule {
   is_active: boolean;
 }
 
-export type DoseStatus = 'taken' | 'skipped';
+export type DoseStatus = 'taken' | 'skipped' | 'postponed';
 
 export interface DoseLog {
   id: string;
@@ -98,9 +94,6 @@ export interface InteractionFinding {
 }
 
 export interface MedicationGuidance {
-  official?: GuidanceBundle;
-  prescribedDose?: string;
-  explanations?: string[];
   timing: TimingGuidance | null;
   interactions: InteractionFinding[];
 }
@@ -115,7 +108,14 @@ export interface MealTimes {
   dinner_time: string | null;
 }
 
-export interface Profile extends MealTimes {
+export type MealClock = Record<MealKey, string>;
+
+export interface SleepTimes {
+  wake_time: string | null;
+  bedtime: string | null;
+}
+
+export interface Profile extends MealTimes, SleepTimes {
   user_id: string;
   helping_for: HelpingFor;
   onboarding_completed: boolean;
@@ -145,8 +145,6 @@ export interface Purchase {
 }
 
 export interface MedicationInput {
-  catalog_key?: string | null;
-  intake?: Intake | null;
   name: string;
   category: MedicationCategory;
   dosage: string | null;
