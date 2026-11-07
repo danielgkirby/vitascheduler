@@ -4,6 +4,7 @@ import { RESET_NEUTRAL_NOTICE, SIGNUP_NEUTRAL_NOTICE, requestPasswordReset, sign
 import { passwordRuleError } from '@/lib/passwordRules';
 import { recordVisitEvent, type PilotVisit } from '@/lib/pilot';
 import PasswordRequirements from '@/components/auth/PasswordRequirements';
+import PasswordInput from '@/components/auth/PasswordInput';
 
 export type AuthMode = 'signup' | 'login' | 'reset';
 
@@ -117,9 +118,8 @@ export default function AuthForm({ mode, visit, onModeChange, initialError = nul
               </button>
             )}
           </div>
-          <input
+          <PasswordInput
             id="auth-password"
-            type="password"
             autoComplete={isSignup ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -136,9 +136,8 @@ export default function AuthForm({ mode, visit, onModeChange, initialError = nul
       {isSignup && (
         <div>
           <label htmlFor="auth-confirm-password" className="label-base">Confirm password</label>
-          <input
+          <PasswordInput
             id="auth-confirm-password"
-            type="password"
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}

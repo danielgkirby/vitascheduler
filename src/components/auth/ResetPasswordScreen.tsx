@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, KeyRound, Loader2 } from 'lucide-react';
 import PasswordRequirements from '@/components/auth/PasswordRequirements';
+import PasswordInput from '@/components/auth/PasswordInput';
 import { setNewPassword, signOut } from '@/lib/auth';
 import { passwordRuleError } from '@/lib/passwordRules';
 
@@ -84,9 +85,8 @@ export default function ResetPasswordScreen({ onDone }: ResetPasswordScreenProps
 
               <div>
                 <label htmlFor="reset-password" className="label-base">New password</label>
-                <input
+                <PasswordInput
                   id="reset-password"
-                  type="password"
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -101,9 +101,8 @@ export default function ResetPasswordScreen({ onDone }: ResetPasswordScreenProps
 
               <div>
                 <label htmlFor="reset-confirm-password" className="label-base">Confirm new password</label>
-                <input
+                <PasswordInput
                   id="reset-confirm-password"
-                  type="password"
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import Modal from '@/components/Modal';
 import PasswordRequirements from '@/components/auth/PasswordRequirements';
+import PasswordInput from '@/components/auth/PasswordInput';
 import { changePassword } from '@/lib/auth';
 import { passwordRuleError } from '@/lib/passwordRules';
 
@@ -73,9 +74,8 @@ export default function PasswordDialog({ onClose, onSaved }: PasswordDialogProps
           <label htmlFor="current-password" className="label-base">
             Current password
           </label>
-          <input
+          <PasswordInput
             id="current-password"
-            type="password"
             autoComplete="current-password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -88,9 +88,8 @@ export default function PasswordDialog({ onClose, onSaved }: PasswordDialogProps
           <label htmlFor="new-password" className="label-base">
             New password
           </label>
-          <input
+          <PasswordInput
             id="new-password"
-            type="password"
             autoComplete="new-password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
@@ -105,9 +104,8 @@ export default function PasswordDialog({ onClose, onSaved }: PasswordDialogProps
           <label htmlFor="confirm-new-password" className="label-base">
             Confirm new password
           </label>
-          <input
+          <PasswordInput
             id="confirm-new-password"
-            type="password"
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
