@@ -1,54 +1,70 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DailyDose } from '@/types';
 
-export type NotificationPermissionState = NotificationPermission | 'unsupported';
-
-export interface DueAlert {
-  key: string;
-  name: string;
-  time: string;
+function playReminderTone(): void {
+  try {
+    const AudioCtor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtor) return;
+    const ctx = new AudioCtor();
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = 880;
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
+    oscillator.connect(gain).connect(ctx.destination);
+    oscillator.start();
+    oscillator.stop(ctx.currentTime + 0.45);
+    oscillator.onended = () => void ctx.close();
+  } catch {
+    // Browsers may block audio until the user interacts; the visual reminder still shows.
+  }
 }
 
-export function useDoseReminders(doses: DailyDose[]) {
-  const [permission, setPermission] = useState<NotificationPermissionState>(() =>
-    typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
-  );
-  const [alerts, setAlerts] = useState<DueAlert[]>([]);
-  const announced = useRef<Set<string>>(new Set());
+const STORAGE_KEY = 'vita-announced-reminders';
+
+function loadAnnounced(): Set<string> {
+  try {
+    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveAnnounced(keys: Set<string>): void {
+  try {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...keys]));
+  } catch {
+    // Storage can be unavailable (private mode); duplicates are then limited to this page session.
+  }
+}
+
+export function reminderKey(dose: DailyDose, dayKey: string): string {
+  return `${dose.schedule.id}-${dayKey}`;
+}
+
+export function useDoseReminders(dueDoses: DailyDose[], dayKey: string) {
+  const announced = useRef<Set<string>>(loadAnnounced());
+  const [pending, setPending] = useState<DailyDose[]>([]);
 
   useEffect(() => {
-    const newlyDue = doses.filter((dose) => dose.state === 'due' && !announced.current.has(dose.key));
-    if (newlyDue.length === 0) return;
+    const fresh = dueDoses.filter((dose) => !announced.current.has(reminderKey(dose, dayKey)));
+    if (fresh.length === 0) return;
+    fresh.forEach((dose) => announced.current.add(reminderKey(dose, dayKey)));
+    saveAnnounced(announced.current);
+    setPending((current) => [...current, ...fresh]);
+    playReminderTone();
+  }, [dueDoses, dayKey]);
 
-    newlyDue.forEach((dose) => announced.current.add(dose.key));
-    setAlerts((prev) => [
-      ...prev,
-      ...newlyDue.map((dose) => ({
-        key: dose.key,
-        name: dose.medication.name,
-        time: dose.time,
-      })),
-    ]);
+  const dismiss = useCallback((dose: DailyDose) => {
+    const key = reminderKey(dose, dayKey);
+    setPending((current) => current.filter((item) => reminderKey(item, dayKey) !== key));
+  }, [dayKey]);
 
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      newlyDue.forEach((dose) => {
-        new Notification('VitaScheduler reminder', {
-          body: `Time for ${dose.medication.name}`,
-          tag: dose.key,
-        });
-      });
-    }
-  }, [doses]);
+  const stillDue = new Set(dueDoses.map((dose) => reminderKey(dose, dayKey)));
+  const visible = pending.filter((dose) => stillDue.has(reminderKey(dose, dayKey)));
 
-  async function requestPermission() {
-    if (typeof Notification === 'undefined') return;
-    const result = await Notification.requestPermission();
-    setPermission(result);
-  }
-
-  function dismissAlert(key: string) {
-    setAlerts((prev) => prev.filter((alert) => alert.key !== key));
-  }
-
-  return { permission, requestPermission, alerts, dismissAlert };
+  return { pending: visible, dismiss };
 }

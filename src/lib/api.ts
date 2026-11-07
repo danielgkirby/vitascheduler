@@ -9,6 +9,7 @@ import type {
   MedicationInput,
   InteractionPair,
   MealTimes,
+  SleepTimes,
   Profile,
   ReferenceItem,
   ScheduleInput,
@@ -203,7 +204,7 @@ export async function fetchProfile(): Promise<Profile | null> {
   const userId = await requireUserId();
   const { data, error } = await supabase
     .from('profiles')
-    .select('user_id, helping_for, onboarding_completed, breakfast_time, lunch_time, dinner_time, weight_lbs')
+    .select('user_id, helping_for, onboarding_completed, breakfast_time, lunch_time, dinner_time, wake_time, bedtime, weight_lbs')
     .eq('user_id', userId)
     .maybeSingle();
   assertNoError(error, 'Could not load your profile');
@@ -228,6 +229,15 @@ export async function saveMealTimes(times: MealTimes): Promise<void> {
     .update({ ...times, updated_at: new Date().toISOString() })
     .eq('user_id', userId);
   assertNoError(error, 'Could not save your meal times');
+}
+
+export async function saveSleepTimes(times: SleepTimes): Promise<void> {
+  const userId = await requireUserId();
+  const { error } = await supabase
+    .from('profiles')
+    .update({ ...times, updated_at: new Date().toISOString() })
+    .eq('user_id', userId);
+  assertNoError(error, 'Could not save your wake-up time and bedtime');
 }
 
 export async function saveWeight(weightLbs: number): Promise<void> {
