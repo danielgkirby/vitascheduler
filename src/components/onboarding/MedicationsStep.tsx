@@ -33,9 +33,9 @@ export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
     setLoadError(null);
     try {
       const [references, timing, pairs, medications] = await Promise.all([
-        fetchReferenceItems(),
-        fetchTimingGuidance(),
-        fetchInteractionPairs(),
+        fetchReferenceItems().catch(() => []),
+        fetchTimingGuidance().catch(() => []),
+        fetchInteractionPairs().catch(() => []),
         fetchMedications(),
       ]);
       setData({ references, timing, pairs, medications });
@@ -91,8 +91,8 @@ export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
       <p className="text-sm font-semibold uppercase tracking-wider text-brand-700">Almost there</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">Add your medications</h1>
       <p className="mt-3 text-base text-slate-600">
-        Search for everything you take. Each item is placed at a suitable time of day and checked against the rest of
-        your cabinet. You can edit doses and schedules later in My Cabinet.
+        Search for everything you take, confirm your prescribed directions, and review source-supported timing.
+        You can edit doses and regenerate an item’s schedule later in My Cabinet.
       </p>
 
       <div className="mt-8">

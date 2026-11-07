@@ -16,6 +16,9 @@ import { localDateString } from '@/lib/dates';
 import { useDoseReminders } from '@/hooks/useDoseReminders';
 import { usePremiumAccess } from '@/hooks/usePremiumAccess';
 import { useVitaData } from '@/hooks/useVitaData';
+import { useIntelligence } from '@/hooks/useIntelligence';
+import { existingPlanningItems } from '@/lib/planner';
+import { planSchedule } from '@/lib/placement';
 import type { DailyDose, DoseStatus, Medication, MedicationInput, ReferenceItem, ScheduleInput } from '@/types';
 
 interface EditorState {
@@ -44,6 +47,7 @@ export default function App() {
 
   const { medications, logs, references, timing, interactionPairs, loadState, errorMessage, refresh } =
     useVitaData(selectedKey);
+  const intelligence = useIntelligence(medications);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), NOW_REFRESH_MS);
@@ -57,13 +61,14 @@ export default function App() {
   const reminders = useDoseReminders(doses);
 
   const guidance = useMemo(
-    () => buildGuidanceIndex(medications, timing, interactionPairs),
-    [medications, timing, interactionPairs],
+    () => buildGuidanceIndex(medications, timing, interactionPairs, intelligence.bundles),
+    [medications, timing, interactionPairs, intelligence.bundles],
   );
   const findings = useMemo(
     () => findInteractions(medications, interactionPairs),
     [medications, interactionPairs],
   );
+  const sourceReview = useMemo(() => planSchedule(existingPlanningItems(medications, intelligence.bundles), intelligence.preferences), [medications, intelligence.bundles, intelligence.preferences]);
 
 
   const runDoseAction = useCallback(
@@ -206,6 +211,7 @@ export default function App() {
               references={references}
               guidance={guidance}
               findings={findings}
+              sourceReview={sourceReview}
               onAdd={() => openEditor({ medication: null, prefill: null })}
               onEdit={(medication) => openEditor({ medication, prefill: null })}
             />
@@ -237,6 +243,8 @@ export default function App() {
           onClose={() => setEditor(null)}
           onSave={handleSaveMedication}
           onDelete={handleDeleteMedication}
+          medications={medications}
+          intelligence={intelligence}
         />
       )}
     </AppShell>
