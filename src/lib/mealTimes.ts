@@ -1,5 +1,5 @@
 import { formatTimeOfDay } from '@/lib/dates';
-import type { MealKey, MealTimes } from '@/types';
+import type { MealClock, MealKey, MealTimes } from '@/types';
 
 export const MEAL_LABELS: Record<MealKey, string> = {
   breakfast: 'Breakfast',
@@ -18,8 +18,12 @@ export interface MealTimeOption {
   label: string;
 }
 
-export function mealTimeOptions(meal: MealKey): MealTimeOption[] {
-  const { start, end } = MEAL_TIME_RANGES[meal];
+const SLEEP_TIME_RANGES: Record<'wake' | 'bedtime', { start: string; end: string }> = {
+  wake: { start: '04:00', end: '12:00' },
+  bedtime: { start: '19:00', end: '23:30' },
+};
+
+function timeOptionsBetween({ start, end }: { start: string; end: string }): MealTimeOption[] {
   const options: MealTimeOption[] = [];
   for (let minutes = toMinutes(start); minutes <= toMinutes(end); minutes += 30) {
     const value = fromMinutes(minutes);
@@ -28,8 +32,25 @@ export function mealTimeOptions(meal: MealKey): MealTimeOption[] {
   return options;
 }
 
+export function mealTimeOptions(meal: MealKey): MealTimeOption[] {
+  return timeOptionsBetween(MEAL_TIME_RANGES[meal]);
+}
+
+export function sleepTimeOptions(kind: 'wake' | 'bedtime'): MealTimeOption[] {
+  return timeOptionsBetween(SLEEP_TIME_RANGES[kind]);
+}
+
 export function hasMealTimes(times: MealTimes): boolean {
   return Boolean(times.breakfast_time && times.lunch_time && times.dinner_time);
+}
+
+export function toMealClock(times: MealTimes): MealClock | null {
+  if (!hasMealTimes(times)) return null;
+  return {
+    breakfast: times.breakfast_time!.slice(0, 5),
+    lunch: times.lunch_time!.slice(0, 5),
+    dinner: times.dinner_time!.slice(0, 5),
+  };
 }
 
 function toMinutes(time: string): number {

@@ -37,9 +37,9 @@ export function buildDailyDoses(
 
   for (const medication of medications) {
     for (const schedule of medication.medication_schedules) {
-      if (!schedule.is_active || !schedule.days_of_week.includes(weekday)) continue;
-
       const log = logsBySchedule.get(schedule.id) ?? null;
+      const isScheduled = schedule.is_active && schedule.days_of_week.includes(weekday);
+      if (!isScheduled && !log) continue;
 
       doses.push({
         key: schedule.id,

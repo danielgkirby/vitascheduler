@@ -1,5 +1,4 @@
 import { minutesOfDay } from '@/lib/dates';
-import type { GuidanceBundle } from '@intelligence/schema';
 import type {
   InteractionFinding,
   InteractionPair,
@@ -17,16 +16,8 @@ export const SLOT_LABELS: Record<TimeSlot, string> = {
   bedtime: 'Bedtime',
 };
 
-export const SLOT_TIMES: Record<TimeSlot, string> = {
-  morning: '08:00',
-  midday: '12:30',
-  evening: '19:00',
-  bedtime: '21:30',
-};
-
 function matchesTerm(name: string, term: string): boolean {
-  const normalized = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
-  return normalized(name).includes(normalized(term));
+  return name.toLowerCase().includes(term);
 }
 
 export function findTimingForName(name: string, timing: TimingGuidance[]): TimingGuidance | null {
@@ -48,7 +39,7 @@ function hasTimingConflict(a: Medication, b: Medication, hours: number): boolean
         (sb) =>
           sb.is_active &&
           sa.days_of_week.some((day) => sb.days_of_week.includes(day)) &&
-          Math.min(Math.abs(minutesOfDay(sa.time_of_day) - minutesOfDay(sb.time_of_day)), 1440 - Math.abs(minutesOfDay(sa.time_of_day) - minutesOfDay(sb.time_of_day))) < limit,
+          Math.abs(minutesOfDay(sa.time_of_day) - minutesOfDay(sb.time_of_day)) < limit,
       ),
   );
 }
@@ -85,15 +76,11 @@ export function buildGuidanceIndex(
   medications: Medication[],
   timing: TimingGuidance[],
   pairs: InteractionPair[],
-  bundles: Map<string, GuidanceBundle> = new Map(),
 ): Map<string, MedicationGuidance> {
   const index = new Map<string, MedicationGuidance>(
     medications.map((medication) => [
       medication.id,
-      { timing: null, interactions: [], official: medication.catalog_key ? bundles.get(medication.catalog_key) : undefined,
-        prescribedDose: medication.intake?.prescribedDose, explanations: medication.intake ? (
-          medication.catalog_key && medication.intake.sourceHash === bundles.get(medication.catalog_key)?.source.hash && bundles.get(medication.catalog_key)?.status === 'validated' && Date.now() - Date.parse(bundles.get(medication.catalog_key)!.source.retrievedAt) <= 86_400_000
-            ? medication.intake.explanations : ['Times follow your saved directions. Refresh official information and regenerate to check current source timing.']) : [] },
+      { timing: findTimingForName(medication.name, timing), interactions: [] },
     ]),
   );
 
