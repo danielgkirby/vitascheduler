@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import OnboardingLayout from '@/components/onboarding/OnboardingLayout';
 import WhoStep from '@/components/onboarding/WhoStep';
+import MealTimeStep from '@/components/onboarding/MealTimeStep';
 import MedicationsStep from '@/components/onboarding/MedicationsStep';
 import { useOnboardingState } from '@/hooks/useOnboardingState';
 
@@ -35,14 +36,22 @@ export default function OnboardingGate({ children }: { children: ReactNode }) {
   if (stage === 'who') {
     return (
       <OnboardingLayout step={2}>
-        <WhoStep onSaved={() => setStage('medications')} />
+        <WhoStep onSaved={() => setStage('meals')} />
+      </OnboardingLayout>
+    );
+  }
+
+  if (stage === 'meals') {
+    return (
+      <OnboardingLayout step={3}>
+        <MealTimeStep onSaved={() => setStage('medications')} />
       </OnboardingLayout>
     );
   }
 
   if (stage === 'medications') {
     return (
-      <OnboardingLayout step={3}>
+      <OnboardingLayout step={4}>
         <MedicationsStep onFinish={() => setStage('complete')} />
       </OnboardingLayout>
     );

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 
-const STEPS = ['Account', 'Who you are helping', 'Your medications'];
+const STEPS = ['Account', 'Who you are helping', 'Meal times', 'Your medications'];
 
 export default function OnboardingLayout({ step, children }: { step: number; children: ReactNode }) {
   return (
