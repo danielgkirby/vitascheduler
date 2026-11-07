@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyRound, Loader2, Mail, RefreshCw, Scale, TriangleAlert } from 'lucide-react';
+import { KeyRound, Loader2, Mail, RefreshCw, Scale, Sparkles, TriangleAlert } from 'lucide-react';
 import AccountRow from '@/components/profile/AccountRow';
 import DeleteAccountDialog from '@/components/profile/DeleteAccountDialog';
 import EmailDialog from '@/components/profile/EmailDialog';
@@ -10,7 +10,12 @@ import { useAccountProfile } from '@/hooks/useAccountProfile';
 
 type OpenDialog = 'weight' | 'email' | 'password' | 'delete' | null;
 
-export default function ProfileView() {
+interface ProfileViewProps {
+  access: { isPremium: boolean; loadState: 'loading' | 'ready' | 'error' };
+  onUpgrade: () => void;
+}
+
+export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
   const { profile, email, loadState, errorMessage, refresh } = useAccountProfile();
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -67,6 +72,26 @@ export default function ProfileView() {
 
       {loadState === 'ready' && (
         <>
+          {access.loadState === 'ready' && !access.isPremium && (
+            <section
+              aria-labelledby="upgrade-heading"
+              className="animate-fade-up flex flex-col gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6"
+            >
+              <div className="space-y-1">
+                <h2 id="upgrade-heading" className="text-base font-semibold text-slate-900">
+                  You're on the Free plan
+                </h2>
+                <p className="text-sm leading-relaxed text-slate-600">
+                  Upgrade for unlimited medications, the Weekly view, and health recommendations.
+                </p>
+              </div>
+              <button type="button" onClick={onUpgrade} className="btn-primary shrink-0">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                Upgrade to Premium
+              </button>
+            </section>
+          )}
+
           <section
             aria-label="Account details"
             className="animate-fade-up divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
