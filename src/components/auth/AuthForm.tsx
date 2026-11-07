@@ -1,30 +1,35 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
-import { SIGNUP_NEUTRAL_NOTICE, signIn, signUp } from '@/lib/auth';
+import { RESET_NEUTRAL_NOTICE, SIGNUP_NEUTRAL_NOTICE, requestPasswordReset, signIn, signUp } from '@/lib/auth';
 import { recordVisitEvent, type PilotVisit } from '@/lib/pilot';
 
-export type AuthMode = 'signup' | 'login';
+export type AuthMode = 'signup' | 'login' | 'reset';
 
 interface AuthFormProps {
   mode: AuthMode;
   visit: PilotVisit;
   onModeChange: (mode: AuthMode) => void;
+  /** Shown when the form first appears, e.g. an expired email link. */
+  initialError?: string | null;
 }
 
 const MIN_PASSWORD_LENGTH = 8;
 
-export default function AuthForm({ mode, visit, onModeChange }: AuthFormProps) {
+export default function AuthForm({ mode, visit, onModeChange, initialError = null }: AuthFormProps) {
   const isSignup = mode === 'signup';
+  const isReset = mode === 'reset';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(initialError);
   const [notice, setNotice] = useState<string | null>(null);
 
   function switchMode(next: AuthMode) {
     setErrorMessage(null);
     setNotice(null);
+    setPassword('');
+    setConfirmPassword('');
     onModeChange(next);
   }
 
@@ -50,8 +55,12 @@ export default function AuthForm({ mode, visit, onModeChange }: AuthFormProps) {
     setErrorMessage(null);
     setNotice(null);
     try {
-      if (isSignup) {
-        const { signedIn } = await signUp({ email: trimmedEmail, password }, visit);
+      if (isReset) {
+        await requestPasswordReset(trimmedEmail);
+        setNotice(RESET_NEUTRAL_NOTICE);
+        setSubmitting(false);
+      } else if (isSignup) {
+        const { signedIn } = await signUp({ email: trimmedEmail, password });
         if (!signedIn) {
           setSubmitting(false);
           setPassword('');
@@ -63,11 +72,16 @@ export default function AuthForm({ mode, visit, onModeChange }: AuthFormProps) {
         await signIn({ email: trimmedEmail, password });
       }
     } catch (err) {
-      void recordVisitEvent(visit, { event: 'operation_failed', operation: isSignup ? 'signup' : 'signin' });
+      // Pilot analytics only defines signup/signin operations, so reset failures aren't recorded.
+      if (!isReset) {
+        void recordVisitEvent(visit, { event: 'operation_failed', operation: isSignup ? 'signup' : 'signin' });
+      }
       setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
       setSubmitting(false);
     }
   }
+
+  const submitLabel = isReset ? 'Send reset link' : isSignup ? 'Create account' : 'Log in';
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -86,20 +100,33 @@ export default function AuthForm({ mode, visit, onModeChange }: AuthFormProps) {
         />
       </div>
 
-      <div>
-        <label htmlFor="auth-password" className="label-base">Password</label>
-        <input
-          id="auth-password"
-          type="password"
-          autoComplete={isSignup ? 'new-password' : 'current-password'}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder={isSignup ? 'At least 8 characters' : 'Your password'}
-          className="input-base"
-          maxLength={72}
-          required
-        />
-      </div>
+      {!isReset && (
+        <div>
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor="auth-password" className="label-base">Password</label>
+            {!isSignup && (
+              <button
+                type="button"
+                onClick={() => switchMode('reset')}
+                className="text-sm font-medium text-brand-700 transition-colors hover:text-brand-800"
+              >
+                Forgot password?
+              </button>
+            )}
+          </div>
+          <input
+            id="auth-password"
+            type="password"
+            autoComplete={isSignup ? 'new-password' : 'current-password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={isSignup ? 'At least 8 characters' : 'Your password'}
+            className="input-base"
+            maxLength={72}
+            required
+          />
+        </div>
+      )}
 
       {isSignup && (
         <div>
@@ -131,17 +158,17 @@ export default function AuthForm({ mode, visit, onModeChange }: AuthFormProps) {
 
       <button type="submit" disabled={submitting} className="btn-primary w-full justify-center">
         {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-        {isSignup ? 'Create account' : 'Log in'}
+        {submitLabel}
       </button>
 
       <p className="text-center text-sm text-slate-500">
-        {isSignup ? 'Already have an account?' : 'New to VitaScheduler?'}{' '}
+        {isReset ? 'Remembered it?' : isSignup ? 'Already have an account?' : 'New to VitaScheduler?'}{' '}
         <button
           type="button"
-          onClick={() => switchMode(isSignup ? 'login' : 'signup')}
+          onClick={() => switchMode(isSignup || isReset ? 'login' : 'signup')}
           className="font-semibold text-brand-700 transition-colors hover:text-brand-800"
         >
-          {isSignup ? 'Log in' : 'Create an account'}
+          {isSignup || isReset ? 'Log in' : 'Create an account'}
         </button>
       </p>
     </form>

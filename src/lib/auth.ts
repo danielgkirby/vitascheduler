@@ -15,6 +15,8 @@ function describeAuthError(message: string): string {
   if (lower.includes('known to be weak') || lower.includes('weak password')) {
     return 'That password is too common or easy to guess. Choose a more unique password with at least 8 characters.';
   }
+  if (lower.includes('should be different')) return 'Choose a new password that is different from your current one.';
+  if (lower.includes('for security purposes')) return 'Please wait a minute before requesting another email.';
   if (lower.includes('rate limit') || lower.includes('too many requests')) {
     return 'Too many attempts. Please wait a few minutes and try again.';
   }
@@ -36,6 +38,27 @@ export async function signUp({ email, password }: Credentials): Promise<{ signed
 
 export async function signIn({ email, password }: Credentials): Promise<void> {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(describeAuthError(error.message));
+}
+
+// Same wording whether or not the email has an account, so the form can't be used
+// to find out who is signed up.
+export const RESET_NEUTRAL_NOTICE =
+  'If an account exists for that email, we sent a link to reset your password. Check your inbox and spam folder.';
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    // The email link brings the user back to this app, where AuthGate shows the
+    // "Set a new password" screen. This URL must be allowed in Supabase
+    // (Authentication → URL Configuration → Redirect URLs).
+    redirectTo: `${window.location.origin}/`,
+  });
+  if (error) throw new Error(describeAuthError(error.message));
+}
+
+/** Saves a new password for the user signed in through a reset link. */
+export async function setNewPassword(password: string): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ password });
   if (error) throw new Error(describeAuthError(error.message));
 }
 
