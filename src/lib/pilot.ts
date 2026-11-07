@@ -22,7 +22,11 @@ export type PilotOperation =
 type AccountEvent =
   | { event: 'step_view'; step: 'who' | 'meals' | 'routine' | 'today' }
   | { event: 'session_started' }
+  | { event: ReminderEvent }
   | { event: 'operation_failed'; operation: PilotOperation };
+
+/** Phone reminder events. They never include which medication or dose the reminder was for. */
+export type ReminderEvent = 'reminders_enabled' | 'reminder_shown' | 'reminder_opened';
 
 export function getPilotVisit(): PilotVisit {
   const params = new URLSearchParams(window.location.search);
@@ -89,10 +93,15 @@ function persistPending(userId: string) {
 
 export function trackAccountEvent(userId: string, event: AccountEvent) {
   if (accountId !== userId) return;
-  const key = event.event === 'session_started' ? event.event : event.event === 'step_view' ? event.step : event.operation;
+  const key = 'step' in event ? event.step : 'operation' in event ? event.operation : event.event;
   pending.set(key, event);
   persistPending(userId);
   void flushAccountEvents(userId);
+}
+
+/** For code that doesn't know the user id (reminder card, reminder hook): uses the signed-in account. */
+export function trackReminderEvent(event: ReminderEvent) {
+  if (accountId) trackAccountEvent(accountId, { event });
 }
 
 export function setPilotAnalyticsAccount(userId: string | null) {

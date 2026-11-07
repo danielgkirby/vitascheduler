@@ -52,6 +52,41 @@ export interface ReminderNotification {
   title: string;
   body: string;
   tag: string;
+  /** 'dose' for real dose reminders; taps on those are counted. Test notifications leave it out. */
+  kind?: 'dose';
+}
+
+/** The service worker adds ?from=reminder when a tapped dose reminder has to open a new window. */
+const OPENED_FROM_PARAM = 'from';
+const OPENED_FROM_VALUE = 'reminder';
+const OPENED_MESSAGE = 'reminder-opened';
+
+/** Returns the URL without the reminder marker if it has one, otherwise null. */
+export function stripReminderOpenMarker(href: string): string | null {
+  const url = new URL(href);
+  if (url.searchParams.get(OPENED_FROM_PARAM) !== OPENED_FROM_VALUE) return null;
+  url.searchParams.delete(OPENED_FROM_PARAM);
+  return url.href;
+}
+
+/**
+ * Calls onOpen when the user got here by tapping a dose reminder: either the app was
+ * already open (the service worker sends a message) or it was opened fresh (URL marker).
+ * Returns a cleanup function.
+ */
+export function listenForReminderOpens(onOpen: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const cleaned = stripReminderOpenMarker(window.location.href);
+  if (cleaned) {
+    window.history.replaceState(window.history.state, '', cleaned);
+    onOpen();
+  }
+  if (!('serviceWorker' in navigator)) return () => {};
+  const onMessage = (event: MessageEvent) => {
+    if ((event.data as { type?: string } | null)?.type === OPENED_MESSAGE) onOpen();
+  };
+  navigator.serviceWorker.addEventListener('message', onMessage);
+  return () => navigator.serviceWorker.removeEventListener('message', onMessage);
 }
 
 /** Turns the doses that just came due into one notification (one buzz, not one per pill). */
@@ -66,7 +101,7 @@ export function buildDoseNotification(
   const body = sorted.map((dose) => `${dose.medication.name} · ${formatTime(dose.time)}`).join('\n');
   // Same tag => the OS replaces rather than stacks a duplicate if this batch is shown twice.
   const tag = `dose-${dayKey}-${sorted.map((dose) => dose.schedule.id).join('-')}`;
-  return { title, body, tag };
+  return { title, body, tag, kind: 'dose' };
 }
 
 export function registerReminderServiceWorker(): void {
@@ -97,7 +132,7 @@ export async function showReminderNotification(notification: ReminderNotificatio
     tag: notification.tag,
     icon: NOTIFICATION_ICON,
     badge: NOTIFICATION_ICON,
-    data: { url: '/' },
+    data: { url: '/', kind: notification.kind ?? null },
   };
   try {
     // Prefer the service worker: Android Chrome throws on `new Notification()` and only

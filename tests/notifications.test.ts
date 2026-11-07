@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildDoseNotification, reminderPermissionState, type NotificationEnv } from '../src/lib/notifications';
+import {
+  buildDoseNotification,
+  reminderPermissionState,
+  stripReminderOpenMarker,
+  type NotificationEnv,
+} from '../src/lib/notifications';
 import type { DailyDose } from '../src/types';
 
 const env = (overrides: Partial<NotificationEnv> = {}): NotificationEnv => ({
@@ -47,6 +52,7 @@ describe('buildDoseNotification', () => {
       title: 'Time for Vitamin D',
       body: 'Vitamin D · @08:00',
       tag: 'dose-2026-11-07-s1',
+      kind: 'dose',
     });
   });
 
@@ -59,5 +65,16 @@ describe('buildDoseNotification', () => {
     expect(result?.title).toBe('2 doses are due');
     expect(result?.body).toBe('Iron · @08:00\nMagnesium · @09:00');
     expect(result?.tag).toBe('dose-2026-11-07-s1-s2');
+  });
+});
+
+describe('stripReminderOpenMarker', () => {
+  it('detects a tapped reminder and removes only its marker', () => {
+    expect(stripReminderOpenMarker('https://app.test/?tab=plans&from=reminder')).toBe('https://app.test/?tab=plans');
+  });
+
+  it('ignores normal visits', () => {
+    expect(stripReminderOpenMarker('https://app.test/')).toBeNull();
+    expect(stripReminderOpenMarker('https://app.test/?from=email')).toBeNull();
   });
 });

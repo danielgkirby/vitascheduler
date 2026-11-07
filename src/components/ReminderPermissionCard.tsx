@@ -7,6 +7,7 @@ import {
   showReminderNotification,
   type ReminderPermission,
 } from '@/lib/notifications';
+import { trackReminderEvent } from '@/lib/pilot';
 
 function currentState(): ReminderPermission {
   return reminderPermissionState(readNotificationEnv());
@@ -27,7 +28,9 @@ export default function ReminderPermissionCard() {
   const enable = async () => {
     setAsking(true);
     try {
-      setState(await requestReminderPermission());
+      const next = await requestReminderPermission();
+      setState(next);
+      if (next === 'granted') trackReminderEvent('reminders_enabled');
     } finally {
       setAsking(false);
     }
