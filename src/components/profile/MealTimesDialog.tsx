@@ -9,7 +9,6 @@ const MEALS: MealKey[] = ['breakfast', 'lunch', 'dinner'];
 
 interface MealTimesDialogProps {
   current: MealTimes;
-  mealsOptional: boolean;
   sleep: SleepTimes;
   onClose: () => void;
   onSaved: (message: string) => void;
@@ -19,7 +18,7 @@ function toInputValue(time: string | null): string {
   return time ? time.slice(0, 5) : '';
 }
 
-export default function MealTimesDialog({ current, mealsOptional, sleep, onClose, onSaved }: MealTimesDialogProps) {
+export default function MealTimesDialog({ current, sleep, onClose, onSaved }: MealTimesDialogProps) {
   const [values, setValues] = useState<Record<MealKey, string>>({
     breakfast: toInputValue(current.breakfast_time),
     lunch: toInputValue(current.lunch_time),
@@ -36,20 +35,18 @@ export default function MealTimesDialog({ current, mealsOptional, sleep, onClose
     event.preventDefault();
     if (submitting) return;
 
-    const sleepOnly = mealsOptional && MEALS.every((meal) => !values[meal]);
-    if (!sleepOnly && MEALS.some((meal) => !values[meal])) {
-      setErrorMessage('Choose a time for breakfast, lunch, and dinner.');
-      return;
-    }
+    // A blank meal means "None" (a meal they skip). If every meal is blank, only sleep times
+    // are saved and the meal times already on file stay as they are.
+    const sleepOnly = MEALS.every((meal) => !values[meal]);
 
     setSubmitting(true);
     setErrorMessage(null);
     try {
       if (!sleepOnly) {
         await saveMealTimes({
-          breakfast_time: values.breakfast,
-          lunch_time: values.lunch,
-          dinner_time: values.dinner,
+          breakfast_time: values.breakfast || null,
+          lunch_time: values.lunch || null,
+          dinner_time: values.dinner || null,
         });
       }
       await saveSleepTimes({
@@ -93,7 +90,7 @@ export default function MealTimesDialog({ current, mealsOptional, sleep, onClose
               onChange={(e) => setValues((prev) => ({ ...prev, [meal]: e.target.value }))}
               className="input-base"
             >
-              <option value="">Choose a time</option>
+              <option value="">None</option>
               {mealTimeOptions(meal).map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}

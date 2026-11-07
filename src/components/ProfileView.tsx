@@ -8,8 +8,7 @@ import PasswordDialog from '@/components/profile/PasswordDialog';
 import WeightDialog from '@/components/profile/WeightDialog';
 import SignOutButton from '@/components/SignOutButton';
 import { useAccountProfile } from '@/hooks/useAccountProfile';
-import { hasMealTimes } from '@/lib/mealTimes';
-import { formatTimeOfDay } from '@/lib/dates';
+import { describeMealTimes } from '@/lib/mealTimes';
 import type { MealTimes } from '@/types';
 
 type OpenDialog = 'weight' | 'meals' | 'email' | 'password' | 'delete' | null;
@@ -30,10 +29,10 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
     lunch_time: profile?.lunch_time ?? null,
     dinner_time: profile?.dinner_time ?? null,
   };
-  const mealsSet = hasMealTimes(mealTimes);
-  const mealSummary = mealsSet
-    ? `Breakfast ${formatTimeOfDay(mealTimes.breakfast_time!)} · Lunch ${formatTimeOfDay(mealTimes.lunch_time!)} · Dinner ${formatTimeOfDay(mealTimes.dinner_time!)}`
-    : 'Not set';
+  // Skipped meals show as "None"; nothing set at all shows "Not set".
+  const describedMeals = describeMealTimes(mealTimes);
+  const mealsSet = describedMeals !== null;
+  const mealSummary = describedMeals ?? 'Not set';
 
   function handleSaved(message: string) {
     setDialog(null);
@@ -177,7 +176,6 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
       {dialog === 'meals' && (
         <MealTimesDialog
           current={mealTimes}
-          mealsOptional={profile?.meal_times_skipped ?? false}
           sleep={{ wake_time: profile?.wake_time ?? null, bedtime: profile?.bedtime ?? null }}
           onClose={() => setDialog(null)}
           onSaved={handleSaved}

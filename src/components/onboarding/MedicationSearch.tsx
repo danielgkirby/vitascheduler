@@ -29,7 +29,7 @@ interface MedicationSearchProps {
   medications: Medication[];
   timing: TimingGuidance[];
   pairs: InteractionPair[];
-  meals: MealClock;
+  meals: MealClock | null;
   onAdded: () => Promise<void>;
   onFailure: (operation: 'save_supplement' | 'load_routine') => void;
 }

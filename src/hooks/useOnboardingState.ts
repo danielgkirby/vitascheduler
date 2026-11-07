@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchPilotCohort, fetchProfile } from '@/lib/api';
-import { hasMealTimes } from '@/lib/mealTimes';
+import { mealStepDone } from '@/lib/mealTimes';
 import { trackAccountEvent } from '@/lib/pilot';
 
 export type OnboardingStage = 'loading' | 'error' | 'who' | 'meals' | 'medications' | 'complete';
@@ -18,7 +18,7 @@ export function useOnboardingState(userId: string) {
       setIsPilot(cohort !== null);
       if (!profile) setStage('who');
       else if (!profile.onboarding_completed) {
-        setStage(hasMealTimes(profile) || profile.meal_times_skipped ? 'medications' : 'meals');
+        setStage(mealStepDone(profile) ? 'medications' : 'meals');
       } else setStage('complete');
     } catch (err) {
       trackAccountEvent(userId, { event: 'operation_failed', operation: 'load_profile' });
