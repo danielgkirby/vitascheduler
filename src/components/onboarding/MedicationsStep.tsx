@@ -13,6 +13,7 @@ import {
   saveMedication,
 } from '@/lib/api';
 import { formatTimeOfDay, WEEKDAY_LABELS } from '@/lib/dates';
+import { syncDoseNotifications } from '@/lib/doseNotifications';
 import { isUsableSchedule } from '@/lib/doses';
 import { toMealClock } from '@/lib/mealTimes';
 import { trackAccountEvent, type PilotOperation } from '@/lib/pilot';
@@ -84,6 +85,11 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (!data?.medications.some((item) => item.medication_schedules.some(isUsableSchedule))) return;
+    void syncDoseNotifications().catch((error) => console.warn('Could not update dose notifications', error));
+  }, [data?.medications]);
 
   const refreshCabinet = useCallback(async () => {
     const medications = await fetchMedications();
