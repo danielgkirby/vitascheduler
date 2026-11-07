@@ -112,16 +112,16 @@ export default function IdentifyView({ references, medications, onAddToCabinet }
                     </div>
                   )}
                 </dl>
-                <div className="mt-5 pt-1">
+                <div className="mt-auto pt-5">
                   {inCabinet ? (
                     <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700">
                       <Check className="h-4 w-4" aria-hidden="true" />
                       In your cabinet
                     </span>
                   ) : (
-                    <button type="button" onClick={() => onAddToCabinet(item)} className="btn-secondary w-full sm:w-auto">
+                    <button type="button" onClick={() => onAddToCabinet(item)} className="btn-secondary">
                       <Plus className="h-4 w-4" aria-hidden="true" />
-                      Add to cabinet
+                      Add to Cabinet
                     </button>
                   )}
                 </div>

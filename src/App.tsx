@@ -6,6 +6,7 @@ import IdentifyView from '@/components/IdentifyView';
 import MedicationFormModal from '@/components/MedicationFormModal';
 import PlansView from '@/components/PlansView';
 import PremiumGate from '@/components/PremiumGate';
+import ProfileView from '@/components/ProfileView';
 import RecommendationsView from '@/components/RecommendationsView';
 import TodayView from '@/components/TodayView';
 import WeeklyView from '@/components/WeeklyView';
@@ -13,7 +14,6 @@ import { adjustPillCount, clearDoseLog, deleteMedication, recordDose, saveMedica
 import { buildDailyDoses } from '@/lib/doses';
 import { buildGuidanceIndex, findInteractions } from '@/lib/guidance';
 import { localDateString } from '@/lib/dates';
-import { useDoseReminders } from '@/hooks/useDoseReminders';
 import { usePremiumAccess } from '@/hooks/usePremiumAccess';
 import { useVitaData } from '@/hooks/useVitaData';
 import { useIntelligence } from '@/hooks/useIntelligence';
@@ -58,7 +58,6 @@ export default function App() {
     () => buildDailyDoses(medications, logs, selectedDay, now),
     [medications, logs, selectedDay, now],
   );
-  const reminders = useDoseReminders(doses);
 
   const guidance = useMemo(
     () => buildGuidanceIndex(medications, timing, interactionPairs, intelligence.bundles),
@@ -131,6 +130,11 @@ export default function App() {
     setTab('plans');
   }
 
+  function upgradeFromEditor() {
+    setEditor(null);
+    goToPlans();
+  }
+
   return (
     <AppShell
       activeTab={tab}
@@ -192,14 +196,10 @@ export default function App() {
               doses={doses}
               hasMedications={medications.length > 0}
               busy={busy}
-              permission={reminders.permission}
-              onRequestPermission={reminders.requestPermission}
               onRecord={handleRecord}
               onUndo={handleUndo}
               onGoToCabinet={() => setTab('cabinet')}
               onOpenWeek={() => setWeekOpen(true)}
-              alerts={reminders.alerts}
-              onDismissAlert={reminders.dismissAlert}
               guidance={guidance}
               medications={medications}
             />
@@ -232,6 +232,8 @@ export default function App() {
           )}
 
           {tab === 'plans' && <PlansView />}
+
+          {tab === 'profile' && <ProfileView access={access} onUpgrade={goToPlans} />}
         </div>
       )}
 
@@ -245,6 +247,7 @@ export default function App() {
           onDelete={handleDeleteMedication}
           medications={medications}
           intelligence={intelligence}
+          onUpgrade={upgradeFromEditor}
         />
       )}
     </AppShell>

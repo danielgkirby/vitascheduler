@@ -7,6 +7,7 @@ import {
   Hourglass,
   Info,
   Loader2,
+  Moon,
   Palette,
   RefreshCw,
   Scale,
@@ -24,6 +25,7 @@ const GOAL_ICONS: Record<string, typeof Hourglass> = {
   'brain-health': Brain,
   'anti-gray-hair': Palette,
   'anti-cancer': ShieldCheck,
+  'better-sleep': Moon,
 };
 
 export default function RecommendationsView() {

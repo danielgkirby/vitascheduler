@@ -152,7 +152,7 @@ function ReviewCard({ reading, onAdd, onSearchText, onRetake }: ReviewCardProps)
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <button type="button" onClick={() => onAdd(reference)} className="btn-primary justify-center">
           <Plus className="h-4 w-4" aria-hidden="true" />
-          Add to cabinet
+          Add to Cabinet
         </button>
         <button type="button" onClick={onRetake} className="btn-secondary justify-center">
           Retake photo

@@ -107,10 +107,19 @@ export interface MedicationGuidance {
 
 export type HelpingFor = 'self' | 'someone_else';
 
-export interface Profile {
+export type MealKey = 'breakfast' | 'lunch' | 'dinner';
+
+export interface MealTimes {
+  breakfast_time: string | null;
+  lunch_time: string | null;
+  dinner_time: string | null;
+}
+
+export interface Profile extends MealTimes {
   user_id: string;
   helping_for: HelpingFor;
   onboarding_completed: boolean;
+  weight_lbs: number | null;
 }
 
 export type BillingInterval = 'month' | 'year';

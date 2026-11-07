@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchProfile } from '@/lib/api';
+import { hasMealTimes } from '@/lib/mealTimes';
 
-export type OnboardingStage = 'loading' | 'error' | 'who' | 'medications' | 'complete';
+export type OnboardingStage = 'loading' | 'error' | 'who' | 'meals' | 'medications' | 'complete';
 
 export function useOnboardingState() {
   const [stage, setStage] = useState<OnboardingStage>('loading');
@@ -13,7 +14,7 @@ export function useOnboardingState() {
     try {
       const profile = await fetchProfile();
       if (!profile) setStage('who');
-      else if (!profile.onboarding_completed) setStage('medications');
+      else if (!profile.onboarding_completed) setStage(hasMealTimes(profile) ? 'medications' : 'meals');
       else setStage('complete');
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Something went wrong.');

@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { FREE_LIMIT_MESSAGE } from '@/lib/entitlements';
+import { FreeLimitError } from '@/lib/entitlements';
 import type {
   DoseLog,
   DoseStatus,
@@ -8,6 +8,7 @@ import type {
   Medication,
   MedicationInput,
   InteractionPair,
+  MealTimes,
   Profile,
   ReferenceItem,
   ScheduleInput,
@@ -17,7 +18,9 @@ import type {
 const MEDICATION_SELECT = '*, medication_schedules(*)';
 
 function assertNoError(error: { message: string } | null, action: string): void {
-  if (error) throw new Error(`${action}: ${error.message}`);
+  if (!error) return;
+  console.error(`${action}:`, error);
+  throw new Error(`${action}. Please try again.`);
 }
 
 export async function fetchMedications(): Promise<Medication[]> {
@@ -107,9 +110,9 @@ export async function saveMedication(
       .insert(input)
       .select('id')
       .single();
-    if (error?.message.includes('FREE_LIMIT_REACHED')) throw new Error(FREE_LIMIT_MESSAGE);
+    if (error?.message?.includes('FREE_LIMIT_REACHED')) throw new FreeLimitError();
     assertNoError(error, 'Could not save medication');
-    if (!data) throw new Error('Could not save medication: no record returned');
+    if (!data) throw new Error('Could not save medication. Please try again.');
     medicationId = data.id as string;
   }
 
@@ -192,7 +195,7 @@ export async function clearDoseLog(logId: string): Promise<void> {
 async function requireUserId(): Promise<string> {
   const { data, error } = await supabase.auth.getUser();
   assertNoError(error, 'Could not confirm your account');
-  if (!data.user) throw new Error('Could not confirm your account: you are signed out');
+  if (!data.user) throw new Error('You appear to be signed out. Please log in again.');
   return data.user.id;
 }
 
@@ -200,7 +203,7 @@ export async function fetchProfile(): Promise<Profile | null> {
   const userId = await requireUserId();
   const { data, error } = await supabase
     .from('profiles')
-    .select('user_id, helping_for, onboarding_completed')
+    .select('user_id, helping_for, onboarding_completed, breakfast_time, lunch_time, dinner_time, weight_lbs')
     .eq('user_id', userId)
     .maybeSingle();
   assertNoError(error, 'Could not load your profile');
@@ -216,6 +219,24 @@ export async function saveHelpingFor(helpingFor: HelpingFor): Promise<void> {
       { onConflict: 'user_id' },
     );
   assertNoError(error, 'Could not save your answer');
+}
+
+export async function saveMealTimes(times: MealTimes): Promise<void> {
+  const userId = await requireUserId();
+  const { error } = await supabase
+    .from('profiles')
+    .update({ ...times, updated_at: new Date().toISOString() })
+    .eq('user_id', userId);
+  assertNoError(error, 'Could not save your meal times');
+}
+
+export async function saveWeight(weightLbs: number): Promise<void> {
+  const userId = await requireUserId();
+  const { error } = await supabase
+    .from('profiles')
+    .update({ weight_lbs: weightLbs, updated_at: new Date().toISOString() })
+    .eq('user_id', userId);
+  assertNoError(error, 'Could not save your weight');
 }
 
 export async function completeOnboarding(): Promise<void> {

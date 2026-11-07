@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Loader2, Trash2 } from 'lucide-react';
+import { Loader2, Sparkles, Trash2 } from 'lucide-react';
 import Modal from '@/components/Modal';
 import ScheduleEditor from '@/components/ScheduleEditor';
 import ProductSearch from '@/components/ProductSearch';
@@ -8,6 +8,7 @@ import type { IntelligenceContext } from '@/hooks/useIntelligence';
 import { IntakeSchema, DEFAULT_PREFERENCES, type GuidanceBundle, type Identity, type Intake } from '@intelligence/schema';
 import { checkConfirmedSchedule, planAffected } from '@/lib/planner';
 import type { Notice } from '@intelligence/scheduler';
+import { FreeLimitError } from '@/lib/entitlements';
 import { CATEGORY_LABELS, type Medication, type MedicationCategory, type MedicationInput, type ReferenceItem, type ScheduleInput } from '@/types';
 
 interface MedicationFormModalProps {
@@ -17,7 +18,8 @@ interface MedicationFormModalProps {
   prefill: ReferenceItem | null;
   onClose: () => void;
   onSave: (input: MedicationInput, schedules: ScheduleInput[], existing: Medication | null) => Promise<void>;
-  onDelete: (medication: Medication) => Promise<void>;
+  onDelete?: (medication: Medication) => Promise<void>;
+  onUpgrade?: () => void;
 }
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as MedicationCategory[];
@@ -46,6 +48,7 @@ export default function MedicationFormModal({
   onDelete,
   medications = [],
   intelligence,
+  onUpgrade,
 }: MedicationFormModalProps) {
   const isEditing = medication !== null;
   const [name, setName] = useState(medication?.name ?? prefill?.name ?? '');
@@ -63,6 +66,7 @@ export default function MedicationFormModal({
   });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [limitReached, setLimitReached] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [sourceBusy, setSourceBusy] = useState(false);
@@ -101,6 +105,7 @@ export default function MedicationFormModal({
   const busy = saving || deleting;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    setLimitReached(false);
     event.preventDefault();
     if (busy || sourceBusy) return;
 
@@ -160,12 +165,13 @@ export default function MedicationFormModal({
       onClose();
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setLimitReached(err instanceof FreeLimitError);
       setSaving(false);
     }
   }
 
   async function handleDelete() {
-    if (!medication) return;
+    if (!medication || !onDelete) return;
     setDeleting(true);
     setErrorMessage(null);
     try {
@@ -189,7 +195,7 @@ export default function MedicationFormModal({
     </>
   ) : (
     <>
-      {isEditing && (
+      {isEditing && onDelete && (
         <button
           type="button"
           onClick={() => setConfirmingDelete(true)}
@@ -212,7 +218,7 @@ export default function MedicationFormModal({
 
   return (
     <Modal
-      title={isEditing ? 'Edit medication' : 'Add to your cabinet'}
+      title={isEditing ? 'Edit medication' : 'Add Medication'}
       description={
         confirmingDelete
           ? 'Deleting removes this item, its schedule, and its dose history.'
@@ -387,6 +393,16 @@ export default function MedicationFormModal({
           <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
             {errorMessage}
           </p>
+        )}
+        {errorMessage && limitReached && onUpgrade && (
+          <button
+            type="button"
+            onClick={onUpgrade}
+            className="btn-primary w-full"
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            Upgrade to Premium
+          </button>
         )}
       </form>
     </Modal>
