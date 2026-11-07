@@ -6,6 +6,7 @@ import OnboardingGate from '@/components/onboarding/OnboardingGate';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { usePasswordRecovery } from '@/hooks/usePasswordRecovery';
 import { clearPilotVisit, flushAccountEvents, setPilotAnalyticsAccount } from '@/lib/pilot';
+import { clearDoseNotifications } from '@/lib/doseNotifications';
 
 export default function AuthGate({ children }: { children: (userId: string) => ReactNode }) {
   const userId = useAuthSession();
@@ -13,7 +14,12 @@ export default function AuthGate({ children }: { children: (userId: string) => R
 
   useEffect(() => {
     setPilotAnalyticsAccount(userId ?? null);
-    if (!userId) return;
+    if (!userId) {
+      if (userId === null) {
+        void clearDoseNotifications().catch((error) => console.warn('Could not clear dose notifications', error));
+      }
+      return;
+    }
     clearPilotVisit();
     const flush = () => { void flushAccountEvents(userId); };
     window.addEventListener('online', flush);

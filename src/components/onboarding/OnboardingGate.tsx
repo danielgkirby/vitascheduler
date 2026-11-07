@@ -61,7 +61,7 @@ export default function OnboardingGate({ children, userId }: { children: ReactNo
 
   if (stage === 'meals') {
     return (
-      <OnboardingLayout step={3}>
+      <OnboardingLayout step={3} onBack={() => setStage('who')}>
         <MealTimeStep canSkip={isPilot} onSaved={() => setStage('medications')} onFailure={onFailure} />
       </OnboardingLayout>
     );
@@ -69,7 +69,7 @@ export default function OnboardingGate({ children, userId }: { children: ReactNo
 
   if (stage === 'medications') {
     return (
-      <OnboardingLayout step={4} isPilot={isPilot}>
+      <OnboardingLayout step={4} isPilot={isPilot} onBack={() => setStage('meals')}>
         <MedicationsStep isPilot={isPilot} userId={userId} onFinish={openToday} />
       </OnboardingLayout>
     );

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 
 const STEPS = ['Account', 'Who you are helping', 'Meal times', 'Your medications'];
 
-export default function OnboardingLayout({ step, children, isPilot = false }: { step: number; children: ReactNode; isPilot?: boolean }) {
+export default function OnboardingLayout({ step, children, isPilot = false, onBack }: { step: number; children: ReactNode; isPilot?: boolean; onBack?: () => void }) {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
@@ -44,7 +44,15 @@ export default function OnboardingLayout({ step, children, isPilot = false }: { 
           </ol>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">{children}</main>
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+        {onBack && (
+          <button type="button" onClick={onBack} className="btn-secondary mb-6">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back
+          </button>
+        )}
+        {children}
+      </main>
     </div>
   );
 }
