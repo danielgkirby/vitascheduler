@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
-import { signIn, signUp } from '@/lib/auth';
+import { SIGNUP_NEUTRAL_NOTICE, signIn, signUp } from '@/lib/auth';
 
 export type AuthMode = 'signup' | 'login';
 
@@ -54,7 +54,7 @@ export default function AuthForm({ mode, onModeChange }: AuthFormProps) {
           setSubmitting(false);
           setPassword('');
           setConfirmPassword('');
-          setNotice('Your account is ready. Log in with your email and password.');
+          setNotice(SIGNUP_NEUTRAL_NOTICE);
           onModeChange('login');
         }
       } else {

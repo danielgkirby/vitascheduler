@@ -1,15 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Loader2, Pill, RefreshCw } from 'lucide-react';
+import { CheckCircle2, Loader2, Pill, Plus, RefreshCw } from 'lucide-react';
+import MedicationFormModal from '@/components/MedicationFormModal';
 import MedicationSearch from '@/components/onboarding/MedicationSearch';
-import { completeOnboarding, fetchInteractionPairs, fetchMedications, fetchReferenceItems, fetchTimingGuidance } from '@/lib/api';
+import {
+  completeOnboarding,
+  fetchInteractionPairs,
+  fetchMedications,
+  fetchProfile,
+  fetchReferenceItems,
+  fetchTimingGuidance,
+  saveMedication,
+} from '@/lib/api';
 import { formatTimeOfDay } from '@/lib/dates';
-import { CATEGORY_LABELS, type InteractionPair, type Medication, type ReferenceItem, type TimingGuidance } from '@/types';
+import { toMealClock } from '@/lib/mealTimes';
+import {
+  CATEGORY_LABELS,
+  type InteractionPair,
+  type MealClock,
+  type Medication,
+  type ReferenceItem,
+  type TimingGuidance,
+} from '@/types';
 
 interface SetupData {
   references: ReferenceItem[];
   timing: TimingGuidance[];
   pairs: InteractionPair[];
   medications: Medication[];
+  meals: MealClock;
 }
 
 interface MedicationsStepProps {
@@ -28,17 +46,21 @@ export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoadError(null);
     try {
-      const [references, timing, pairs, medications] = await Promise.all([
-        fetchReferenceItems().catch(() => []),
-        fetchTimingGuidance().catch(() => []),
-        fetchInteractionPairs().catch(() => []),
+      const [references, timing, pairs, medications, profile] = await Promise.all([
+        fetchReferenceItems(),
+        fetchTimingGuidance(),
+        fetchInteractionPairs(),
         fetchMedications(),
+        fetchProfile(),
       ]);
-      setData({ references, timing, pairs, medications });
+      const meals = profile ? toMealClock(profile) : null;
+      if (!meals) throw new Error('Set your meal times before adding medications.');
+      setData({ references, timing, pairs, medications, meals });
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Could not load the medication list.');
     }
@@ -89,10 +111,10 @@ export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
   return (
     <section className="animate-fade-up">
       <p className="text-sm font-semibold uppercase tracking-wider text-brand-700">Almost there</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">Add your medications</h1>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">Add Your Medications</h1>
       <p className="mt-3 text-base text-slate-600">
-        Search for everything you take, confirm your prescribed directions, and review source-supported timing.
-        You can edit doses and regenerate an item’s schedule later in My Cabinet.
+        Search for everything you take. Each item is placed at a suitable time of day and checked against the rest of
+        your cabinet. You can edit doses and schedules later in My Cabinet.
       </p>
 
       <div className="mt-8">
@@ -101,16 +123,23 @@ export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
           medications={data.medications}
           timing={data.timing}
           pairs={data.pairs}
+          meals={data.meals}
           onAdded={refreshCabinet}
         />
       </div>
 
       <div className="mt-10">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">Your cabinet</h2>
-          <p className="text-sm text-slate-500">
-            {data.medications.length} {data.medications.length === 1 ? 'item' : 'items'}
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-baseline gap-3">
+            <h2 className="text-lg font-semibold text-slate-900">Your cabinet</h2>
+            <p className="text-sm text-slate-500">
+              {data.medications.length} {data.medications.length === 1 ? 'item' : 'items'}
+            </p>
+          </div>
+          <button type="button" onClick={() => setFormOpen(true)} className="btn-secondary">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add Medications
+          </button>
         </div>
 
         {data.medications.length === 0 ? (
@@ -132,6 +161,18 @@ export default function MedicationsStep({ onFinish }: MedicationsStepProps) {
           </ul>
         )}
       </div>
+
+      {formOpen && (
+        <MedicationFormModal
+          medication={null}
+          prefill={null}
+          onClose={() => setFormOpen(false)}
+          onSave={async (input, schedules) => {
+            await saveMedication(input, schedules, null);
+            await refreshCabinet();
+          }}
+        />
+      )}
 
       {finishError && (
         <p role="alert" className="mt-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
