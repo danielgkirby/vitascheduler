@@ -1,17 +1,19 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { signIn, signUp } from '@/lib/auth';
+import { recordVisitEvent, type PilotVisit } from '@/lib/pilot';
 
 export type AuthMode = 'signup' | 'login';
 
 interface AuthFormProps {
   mode: AuthMode;
+  visit: PilotVisit;
   onModeChange: (mode: AuthMode) => void;
 }
 
 const MIN_PASSWORD_LENGTH = 8;
 
-export default function AuthForm({ mode, onModeChange }: AuthFormProps) {
+export default function AuthForm({ mode, visit, onModeChange }: AuthFormProps) {
   const isSignup = mode === 'signup';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,18 +51,19 @@ export default function AuthForm({ mode, onModeChange }: AuthFormProps) {
     setNotice(null);
     try {
       if (isSignup) {
-        const { signedIn } = await signUp({ email: trimmedEmail, password });
+        const { signedIn } = await signUp({ email: trimmedEmail, password }, visit);
         if (!signedIn) {
           setSubmitting(false);
           setPassword('');
           setConfirmPassword('');
-          setNotice('Your account is ready. Log in with your email and password.');
+          setNotice('Check your email for a confirmation link, then log in.');
           onModeChange('login');
         }
       } else {
         await signIn({ email: trimmedEmail, password });
       }
     } catch (err) {
+      void recordVisitEvent(visit, { event: 'operation_failed', operation: isSignup ? 'signup' : 'signin' });
       setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
       setSubmitting(false);
     }

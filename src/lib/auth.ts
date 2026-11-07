@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { recordVisitEvent, type PilotVisit } from '@/lib/pilot';
 
 export interface Credentials {
   email: string;
@@ -17,8 +18,17 @@ function describeAuthError(message: string): string {
   return 'Something went wrong. Please try again.';
 }
 
-export async function signUp({ email, password }: Credentials): Promise<{ signedIn: boolean }> {
-  const { data, error } = await supabase.auth.signUp({ email, password });
+export async function signUp({ email, password }: Credentials, visit: PilotVisit): Promise<{ signedIn: boolean }> {
+  const started = await recordVisitEvent(visit, { event: 'onboarding_started' });
+  const viewed = await recordVisitEvent(visit, { event: 'step_view', step: 'signup' });
+  if (visit.ref && (!started || !viewed)) {
+    throw new Error('Could not register your invitation. Check your connection and try again.');
+  }
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { pilot_visit_id: visit.id } },
+  });
   if (error) throw new Error(describeAuthError(error.message));
   return { signedIn: data.session !== null };
 }

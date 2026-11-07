@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertTriangle, Camera, Loader2, Mic, MicOff, Plus, Search } from 'lucide-react';
 import MedicationScanner from '@/components/onboarding/MedicationScanner';
-import { saveMedication } from '@/lib/api';
+import { saveOnboardingItem } from '@/lib/api';
 import { SLOT_LABELS, findCandidateInteractions } from '@/lib/guidance';
+import { matchReferenceItems } from '@/lib/referenceSearch';
 import { formatTimeOfDay } from '@/lib/dates';
 import { planMedication } from '@/lib/placement';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
@@ -16,7 +17,6 @@ import {
   type TimingGuidance,
 } from '@/types';
 
-const MAX_RESULTS = 8;
 const DEFAULT_REFILL_THRESHOLD = 7;
 
 interface MedicationSearchProps {
@@ -25,15 +25,7 @@ interface MedicationSearchProps {
   timing: TimingGuidance[];
   pairs: InteractionPair[];
   onAdded: () => Promise<void>;
-}
-
-function matchResults(references: ReferenceItem[], query: string): ReferenceItem[] {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return [];
-  return references
-    .filter((r) => r.name.toLowerCase().includes(needle))
-    .sort((a, b) => Number(!a.name.toLowerCase().startsWith(needle)) - Number(!b.name.toLowerCase().startsWith(needle)))
-    .slice(0, MAX_RESULTS);
+  onFailure: (operation: 'save_supplement' | 'load_routine') => void;
 }
 
 function toMedicationInput(reference: ReferenceItem, details: LabelDetails): MedicationInput {
@@ -50,7 +42,8 @@ function toMedicationInput(reference: ReferenceItem, details: LabelDetails): Med
   };
 }
 
-export default function MedicationSearch({ references, medications, timing, pairs, onAdded }: MedicationSearchProps) {
+export default function MedicationSearch({ references, medications, timing, pairs, onAdded, onFailure }: MedicationSearchProps) {
+  const requests = useRef(new Map<string, string>());
   const [query, setQuery] = useState('');
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [pendingDetails, setPendingDetails] = useState<LabelDetails>(NO_LABEL_DETAILS);
@@ -64,7 +57,7 @@ export default function MedicationSearch({ references, medications, timing, pair
     setConfirmingId(null);
   });
 
-  const results = matchResults(references, query);
+  const results = matchReferenceItems(references, query);
   const cabinetNames = new Set(medications.map((m) => m.name.trim().toLowerCase()));
 
   async function handleAdd(reference: ReferenceItem, details: LabelDetails = NO_LABEL_DETAILS) {
@@ -82,10 +75,15 @@ export default function MedicationSearch({ references, medications, timing, pair
     setAddingId(reference.id);
     setErrorMessage(null);
     setNotice(null);
+    let saved = false;
     try {
       const plan = planMedication(reference.name, medications, timing, pairs);
-      await saveMedication(toMedicationInput(reference, detailsToSave), [plan.schedule], null);
+      const requestId = requests.current.get(reference.id) ?? crypto.randomUUID();
+      requests.current.set(reference.id, requestId);
+      await saveOnboardingItem(requestId, toMedicationInput(reference, detailsToSave), plan.schedule);
+      saved = true;
       await onAdded();
+      requests.current.delete(reference.id);
       setQuery('');
       setConfirmingId(null);
       setPendingDetails(NO_LABEL_DETAILS);
@@ -93,6 +91,7 @@ export default function MedicationSearch({ references, medications, timing, pair
       const movedNote = plan.shifted ? ', moved to keep it apart from a conflicting item' : '';
       setNotice(`${reference.name} added at ${when}${movedNote}.`);
     } catch (err) {
+      onFailure(saved ? 'load_routine' : 'save_supplement');
       setErrorMessage(err instanceof Error ? err.message : 'Could not add this medication. Please try again.');
     } finally {
       setAddingId(null);
@@ -209,7 +208,7 @@ export default function MedicationSearch({ references, medications, timing, pair
                     <button
                       type="button"
                       onClick={() => handleAdd(reference)}
-                      disabled={adding}
+                      disabled={addingId !== null}
                       className="btn-primary shrink-0 justify-center disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {adding ? (

@@ -7,7 +7,7 @@ import './index.css';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthGate>
-      <App />
+      {(userId) => <App userId={userId} />}
     </AuthGate>
   </StrictMode>
 );
