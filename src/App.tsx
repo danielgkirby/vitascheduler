@@ -125,6 +125,11 @@ export default function App() {
     setTab('plans');
   }
 
+  function upgradeFromEditor() {
+    setEditor(null);
+    goToPlans();
+  }
+
   return (
     <AppShell
       activeTab={tab}
@@ -222,7 +227,7 @@ export default function App() {
 
           {tab === 'plans' && <PlansView />}
 
-          {tab === 'profile' && <ProfileView />}
+          {tab === 'profile' && <ProfileView access={access} onUpgrade={goToPlans} />}
         </div>
       )}
 
@@ -234,6 +239,7 @@ export default function App() {
           onClose={() => setEditor(null)}
           onSave={handleSaveMedication}
           onDelete={handleDeleteMedication}
+          onUpgrade={upgradeFromEditor}
         />
       )}
     </AppShell>
