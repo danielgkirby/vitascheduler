@@ -6,6 +6,7 @@ import type { WeekDay, WeekDose, WeekDoseState } from '@/lib/week';
 const STATE_STYLES: Record<WeekDoseState, { label: string; className: string }> = {
   taken: { label: 'Taken', className: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
   skipped: { label: 'Skipped', className: 'bg-slate-100 text-slate-600 ring-slate-300' },
+  postponed: { label: 'Postponed', className: 'bg-teal-50 text-teal-700 ring-teal-200' },
   missed: { label: 'Missed', className: 'bg-rose-50 text-rose-700 ring-rose-200' },
   due: { label: 'Due', className: 'bg-amber-50 text-amber-800 ring-amber-200' },
   upcoming: { label: 'Upcoming', className: 'bg-sky-50 text-sky-700 ring-sky-200' },

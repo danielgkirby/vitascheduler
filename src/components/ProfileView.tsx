@@ -1,14 +1,18 @@
 import { useState } from 'react';
-import { KeyRound, Loader2, Mail, RefreshCw, Scale, Sparkles, TriangleAlert } from 'lucide-react';
+import { KeyRound, Loader2, Mail, RefreshCw, Scale, Sparkles, TriangleAlert, Utensils } from 'lucide-react';
 import AccountRow from '@/components/profile/AccountRow';
 import DeleteAccountDialog from '@/components/profile/DeleteAccountDialog';
 import EmailDialog from '@/components/profile/EmailDialog';
+import MealTimesDialog from '@/components/profile/MealTimesDialog';
 import PasswordDialog from '@/components/profile/PasswordDialog';
 import WeightDialog from '@/components/profile/WeightDialog';
 import SignOutButton from '@/components/SignOutButton';
 import { useAccountProfile } from '@/hooks/useAccountProfile';
+import { hasMealTimes } from '@/lib/mealTimes';
+import { formatTimeOfDay } from '@/lib/dates';
+import type { MealTimes } from '@/types';
 
-type OpenDialog = 'weight' | 'email' | 'password' | 'delete' | null;
+type OpenDialog = 'weight' | 'meals' | 'email' | 'password' | 'delete' | null;
 
 interface ProfileViewProps {
   access: { isPremium: boolean; loadState: 'loading' | 'ready' | 'error' };
@@ -21,6 +25,15 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
   const [notice, setNotice] = useState<string | null>(null);
 
   const weight = profile?.weight_lbs ?? null;
+  const mealTimes: MealTimes = {
+    breakfast_time: profile?.breakfast_time ?? null,
+    lunch_time: profile?.lunch_time ?? null,
+    dinner_time: profile?.dinner_time ?? null,
+  };
+  const mealsSet = hasMealTimes(mealTimes);
+  const mealSummary = mealsSet
+    ? `Breakfast ${formatTimeOfDay(mealTimes.breakfast_time!)} · Lunch ${formatTimeOfDay(mealTimes.lunch_time!)} · Dinner ${formatTimeOfDay(mealTimes.dinner_time!)}`
+    : 'Not set';
 
   function handleSaved(message: string) {
     setDialog(null);
@@ -104,6 +117,13 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
               onAction={() => setDialog('weight')}
             />
             <AccountRow
+              icon={Utensils}
+              title="Meal times"
+              value={mealSummary}
+              actionLabel={mealsSet ? 'Change' : 'Add'}
+              onAction={() => setDialog('meals')}
+            />
+            <AccountRow
               icon={Mail}
               title="Email address"
               value={email ?? 'No email on file'}
@@ -119,29 +139,29 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
             />
           </section>
 
-          <div className="flex justify-start">
+          <div className="flex justify-center">
             <SignOutButton />
           </div>
 
           <section
             aria-labelledby="delete-account-heading"
-            className="animate-fade-up rounded-2xl border border-rose-200 bg-white p-5 shadow-sm sm:p-6"
+            className="animate-fade-up rounded-2xl border border-rose-200 bg-white p-5 text-center shadow-sm sm:p-6"
           >
-            <div className="flex items-start gap-3">
+            <div className="flex flex-col items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
                 <TriangleAlert className="h-5 w-5" aria-hidden="true" />
               </span>
-              <div className="min-w-0 flex-1">
+              <div className="max-w-md">
                 <h2 id="delete-account-heading" className="text-base font-semibold text-slate-900">
                   Delete account
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
                   Permanently remove your account and everything saved in it. This cannot be undone.
                 </p>
-                <button type="button" onClick={() => setDialog('delete')} className="btn-danger mt-4">
-                  Delete account
-                </button>
               </div>
+              <button type="button" onClick={() => setDialog('delete')} className="btn-danger mt-1">
+                Delete account
+              </button>
             </div>
           </section>
         </>
@@ -150,6 +170,14 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
       {dialog === 'weight' && (
         <WeightDialog
           currentWeight={weight}
+          onClose={() => setDialog(null)}
+          onSaved={handleSaved}
+        />
+      )}
+      {dialog === 'meals' && (
+        <MealTimesDialog
+          current={mealTimes}
+          sleep={{ wake_time: profile?.wake_time ?? null, bedtime: profile?.bedtime ?? null }}
           onClose={() => setDialog(null)}
           onSaved={handleSaved}
         />

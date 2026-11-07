@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { CalendarCheck, CalendarDays, Pill, Printer, Sparkles } from 'lucide-react';
 import DoseRow from '@/components/DoseRow';
 import RefillAlerts from '@/components/RefillAlerts';
+import DueReminderBanner from '@/components/DueReminderBanner';
 import ShareScheduleButton from '@/components/ShareScheduleButton';
 import { localDateString } from '@/lib/dates';
 import { buildDaySummary, DOSE_STATE_LABELS } from '@/lib/shareSchedule';
@@ -21,6 +22,8 @@ interface TodayViewProps {
   onOpenWeek: () => void;
   guidance: Map<string, MedicationGuidance>;
   medications: Medication[];
+  reminders: DailyDose[];
+  onDismissReminder: (dose: DailyDose) => void;
 }
 
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -75,6 +78,8 @@ export default function TodayView({
   onOpenWeek,
   guidance,
   medications,
+  reminders,
+  onDismissReminder,
 }: TodayViewProps) {
   const selectedKey = localDateString(selectedDay);
   const isToday = selectedKey === localDateString(now);
@@ -163,6 +168,8 @@ export default function TodayView({
           </div>
         </section>
       )}
+
+      <DueReminderBanner reminders={reminders} onDismiss={onDismissReminder} />
 
       <RefillAlerts medications={medications} />
 
