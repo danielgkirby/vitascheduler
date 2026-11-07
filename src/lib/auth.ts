@@ -1,11 +1,12 @@
 import { supabase } from '@/lib/supabase';
+import { recordVisitEvent, type PilotVisit } from '@/lib/pilot';
 
 export interface Credentials {
   email: string;
   password: string;
 }
 
-export const SIGNUP_NEUTRAL_NOTICE = 'Your account is ready. Log in with your email and password.';
+export const SIGNUP_NEUTRAL_NOTICE = 'If you receive a confirmation email, follow its link before logging in.';
 
 function describeAuthError(message: string): string {
   const lower = message.toLowerCase();
@@ -18,8 +19,17 @@ function describeAuthError(message: string): string {
   return 'Something went wrong. Please try again.';
 }
 
-export async function signUp({ email, password }: Credentials): Promise<{ signedIn: boolean }> {
-  const { data, error } = await supabase.auth.signUp({ email, password });
+export async function signUp({ email, password }: Credentials, visit: PilotVisit): Promise<{ signedIn: boolean }> {
+  const started = await recordVisitEvent(visit, { event: 'onboarding_started' });
+  const viewed = await recordVisitEvent(visit, { event: 'step_view', step: 'signup' });
+  if (visit.ref && (!started || !viewed)) {
+    throw new Error('Could not register your invitation. Check your connection and try again.');
+  }
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { pilot_visit_id: visit.id } },
+  });
   if (error) {
     // Do not reveal whether this email already has an account.
     if (error.message.toLowerCase().includes('already registered')) return { signedIn: false };

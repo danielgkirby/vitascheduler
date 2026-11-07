@@ -11,10 +11,12 @@ const MEALS: { key: MealKey; icon: typeof Sunrise }[] = [
 ];
 
 interface MealTimeStepProps {
+  canSkip: boolean;
   onSaved: () => void;
+  onFailure: (operation: 'save_meals' | 'skip_meals') => void;
 }
 
-export default function MealTimeStep({ onSaved }: MealTimeStepProps) {
+export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeStepProps) {
   const [selected, setSelected] = useState<Record<MealKey, string>>({ breakfast: '', lunch: '', dinner: '' });
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -22,8 +24,8 @@ export default function MealTimeStep({ onSaved }: MealTimeStepProps) {
 
   const complete = MEALS.every(({ key }) => selected[key] !== '');
 
-  async function handleContinue() {
-    if (!complete || saving) return;
+  async function handleContinue(skip: boolean) {
+    if ((!skip && !complete) || saving) return;
     setSaving(true);
     setErrorMessage(null);
     const times: MealTimes = {
@@ -32,9 +34,10 @@ export default function MealTimeStep({ onSaved }: MealTimeStepProps) {
       dinner_time: selected.dinner,
     };
     try {
-      await saveMealTimes(times);
+      await saveMealTimes(skip ? null : times);
       onSaved();
     } catch (err) {
+      onFailure(skip ? 'skip_meals' : 'save_meals');
       setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
       setSaving(false);
     }
@@ -85,10 +88,20 @@ export default function MealTimeStep({ onSaved }: MealTimeStepProps) {
         </p>
       )}
 
-      <div className="mt-8 flex justify-end">
+      <div className="mt-8 flex flex-wrap justify-end gap-3">
+        {canSkip && (
+          <button
+            type="button"
+            onClick={() => handleContinue(true)}
+            disabled={saving}
+            className="btn-secondary justify-center"
+          >
+            Skip meal times
+          </button>
+        )}
         <button
           type="button"
-          onClick={handleContinue}
+          onClick={() => handleContinue(false)}
           disabled={!complete || saving}
           className="btn-primary justify-center disabled:cursor-not-allowed disabled:opacity-50"
         >

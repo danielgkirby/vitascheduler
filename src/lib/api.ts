@@ -204,7 +204,7 @@ export async function fetchProfile(): Promise<Profile | null> {
   const userId = await requireUserId();
   const { data, error } = await supabase
     .from('profiles')
-    .select('user_id, helping_for, onboarding_completed, breakfast_time, lunch_time, dinner_time, wake_time, bedtime, weight_lbs')
+    .select('user_id, helping_for, onboarding_completed, meal_times_skipped, breakfast_time, lunch_time, dinner_time, wake_time, bedtime, weight_lbs')
     .eq('user_id', userId)
     .maybeSingle();
   assertNoError(error, 'Could not load your profile');
@@ -222,13 +222,31 @@ export async function saveHelpingFor(helpingFor: HelpingFor): Promise<void> {
   assertNoError(error, 'Could not save your answer');
 }
 
-export async function saveMealTimes(times: MealTimes): Promise<void> {
-  const userId = await requireUserId();
-  const { error } = await supabase
-    .from('profiles')
-    .update({ ...times, updated_at: new Date().toISOString() })
-    .eq('user_id', userId);
-  assertNoError(error, 'Could not save your meal times');
+export async function saveMealTimes(times: MealTimes | null): Promise<void> {
+  const { error } = await supabase.rpc('save_onboarding_meals', {
+    p_breakfast: times?.breakfast_time ?? null,
+    p_lunch: times?.lunch_time ?? null,
+    p_dinner: times?.dinner_time ?? null,
+  });
+  assertNoError(error, times ? 'Could not save your meal times' : 'Could not skip meal times');
+}
+
+export async function fetchPilotCohort(): Promise<string | null> {
+  const { data, error } = await supabase.rpc('get_pilot_cohort');
+  assertNoError(error, 'Could not load your invitation');
+  return data as string | null;
+}
+
+export async function saveOnboardingItem(requestId: string, item: MedicationInput, schedule: ScheduleInput): Promise<void> {
+  const { error } = await supabase.rpc('save_onboarding_item', {
+    p_request_id: requestId,
+    p_medication: item,
+    p_time: schedule.time_of_day,
+    p_days: schedule.days_of_week,
+    p_with_food: schedule.with_food,
+  });
+  if (error?.message === 'FREE_LIMIT_REACHED') throw new FreeLimitError();
+  assertNoError(error, 'Could not save your item and schedule');
 }
 
 export async function saveSleepTimes(times: SleepTimes): Promise<void> {
@@ -250,10 +268,9 @@ export async function saveWeight(weightLbs: number): Promise<void> {
 }
 
 export async function completeOnboarding(): Promise<void> {
-  const userId = await requireUserId();
-  const { error } = await supabase
-    .from('profiles')
-    .update({ onboarding_completed: true, updated_at: new Date().toISOString() })
-    .eq('user_id', userId);
+  const { error } = await supabase.rpc('complete_onboarding');
+  if (error?.message === 'USABLE_SCHEDULE_REQUIRED') {
+    throw new Error('Add an item with a time and at least one day before finishing setup.');
+  }
   assertNoError(error, 'Could not finish setup');
 }

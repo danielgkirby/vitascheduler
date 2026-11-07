@@ -177,6 +177,7 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
       {dialog === 'meals' && (
         <MealTimesDialog
           current={mealTimes}
+          mealsOptional={profile?.meal_times_skipped ?? false}
           sleep={{ wake_time: profile?.wake_time ?? null, bedtime: profile?.bedtime ?? null }}
           onClose={() => setDialog(null)}
           onSaved={handleSaved}

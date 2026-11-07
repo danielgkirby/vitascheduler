@@ -1,13 +1,31 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import OnboardingLayout from '@/components/onboarding/OnboardingLayout';
 import WhoStep from '@/components/onboarding/WhoStep';
 import MealTimeStep from '@/components/onboarding/MealTimeStep';
 import MedicationsStep from '@/components/onboarding/MedicationsStep';
 import { useOnboardingState } from '@/hooks/useOnboardingState';
+import { trackAccountEvent, type PilotOperation } from '@/lib/pilot';
 
-export default function OnboardingGate({ children }: { children: ReactNode }) {
-  const { stage, errorMessage, setStage, retry } = useOnboardingState();
+export default function OnboardingGate({ children, userId }: { children: ReactNode; userId: string }) {
+  const { isPilot, stage, errorMessage, setStage, retry } = useOnboardingState(userId);
+
+  useEffect(() => {
+    if (stage === 'who' || stage === 'meals' || stage === 'medications') {
+      trackAccountEvent(userId, { event: 'step_view', step: stage === 'medications' ? 'routine' : stage });
+    }
+  }, [stage, userId]);
+
+  function onFailure(operation: PilotOperation) {
+    trackAccountEvent(userId, { event: 'operation_failed', operation });
+  }
+
+  function openToday() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('tab');
+    window.history.replaceState(null, '', url);
+    setStage('complete');
+  }
 
   if (stage === 'loading') {
     return (
@@ -36,7 +54,7 @@ export default function OnboardingGate({ children }: { children: ReactNode }) {
   if (stage === 'who') {
     return (
       <OnboardingLayout step={2}>
-        <WhoStep onSaved={() => setStage('meals')} />
+        <WhoStep onSaved={() => setStage('meals')} onFailure={() => onFailure('save_who')} />
       </OnboardingLayout>
     );
   }
@@ -44,15 +62,15 @@ export default function OnboardingGate({ children }: { children: ReactNode }) {
   if (stage === 'meals') {
     return (
       <OnboardingLayout step={3}>
-        <MealTimeStep onSaved={() => setStage('medications')} />
+        <MealTimeStep canSkip={isPilot} onSaved={() => setStage('medications')} onFailure={onFailure} />
       </OnboardingLayout>
     );
   }
 
   if (stage === 'medications') {
     return (
-      <OnboardingLayout step={4}>
-        <MedicationsStep onFinish={() => setStage('complete')} />
+      <OnboardingLayout step={4} isPilot={isPilot}>
+        <MedicationsStep isPilot={isPilot} userId={userId} onFinish={openToday} />
       </OnboardingLayout>
     );
   }

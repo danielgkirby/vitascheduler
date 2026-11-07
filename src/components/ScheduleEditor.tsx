@@ -5,10 +5,11 @@ import type { ScheduleInput } from '@/types';
 
 interface ScheduleEditorProps {
   schedules: ScheduleInput[];
+  single?: boolean;
   onChange: (schedules: ScheduleInput[]) => void;
 }
 
-export default function ScheduleEditor({ schedules, onChange }: ScheduleEditorProps) {
+export default function ScheduleEditor({ schedules, onChange, single = false }: ScheduleEditorProps) {
   function update(index: number, patch: Partial<ScheduleInput>) {
     onChange(schedules.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   }
@@ -56,14 +57,16 @@ export default function ScheduleEditor({ schedules, onChange }: ScheduleEditorPr
               />
               With food
             </label>
-            <button
-              type="button"
-              onClick={() => remove(index)}
-              aria-label={`Remove dose time ${index + 1}`}
-              className="ml-auto rounded-lg p-2 text-slate-500 transition-colors duration-200 hover:bg-rose-50 hover:text-rose-600"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
+            {!single && (
+              <button
+                type="button"
+                onClick={() => remove(index)}
+                aria-label={`Remove dose time ${index + 1}`}
+                className="ml-auto rounded-lg p-2 text-slate-500 transition-colors duration-200 hover:bg-rose-50 hover:text-rose-600"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Days of the week">
@@ -89,14 +92,16 @@ export default function ScheduleEditor({ schedules, onChange }: ScheduleEditorPr
         </div>
       ))}
 
-      <button
-        type="button"
-        onClick={() => onChange([...schedules, createEmptySchedule()])}
-        className="btn-secondary w-full !border-dashed"
-      >
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        Add a time
-      </button>
+      {!single && (
+        <button
+          type="button"
+          onClick={() => onChange([...schedules, createEmptySchedule()])}
+          className="btn-secondary w-full !border-dashed"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Add a time
+        </button>
+      )}
     </div>
   );
 }

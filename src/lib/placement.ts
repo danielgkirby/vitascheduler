@@ -1,6 +1,6 @@
 import { ALL_DAYS } from '@/lib/doses';
 import { minutesOfDay, formatTimeOfDay } from '@/lib/dates';
-import { findCandidateInteractions, findTimingForName } from '@/lib/guidance';
+import { SLOT_LABELS, SLOT_TIMES, findCandidateInteractions, findTimingForName } from '@/lib/guidance';
 import { MEAL_LABELS } from '@/lib/mealTimes';
 import type {
   InteractionPair,
@@ -84,12 +84,14 @@ export function planMedication(
   cabinet: Medication[],
   timing: TimingGuidance[],
   pairs: InteractionPair[],
-  meals: MealClock,
+  meals: MealClock | null,
 ): MedicationPlan {
   const guidance = findTimingForName(name, timing);
-  const anchor = guidance
-    ? anchorForGuidance(guidance, meals)
-    : leastBusyMealAnchor(cabinet, meals);
+  const slot = guidance?.time_slot ?? 'morning';
+  let anchor = { label: SLOT_LABELS[slot], minutes: minutesOfDay(SLOT_TIMES[slot]) };
+  if (meals) {
+    anchor = guidance ? anchorForGuidance(guidance, meals) : leastBusyMealAnchor(cabinet, meals);
+  }
   const base = anchor.minutes;
 
   const spacing: SpacingRule[] = findCandidateInteractions(name, cabinet, pairs)
@@ -149,3 +151,5 @@ export function planMedication(
     unresolved,
   };
 }
+
+export { planSchedule, matchesIdentity, type Plan, type PlanningItem } from '@intelligence/scheduler';

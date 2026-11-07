@@ -13,9 +13,13 @@ import WeeklyView from '@/components/WeeklyView';
 import { adjustPillCount, clearDoseLog, deleteMedication, recordDose, saveMedication } from '@/lib/api';
 import { buildDailyDoses } from '@/lib/doses';
 import { buildGuidanceIndex, findInteractions } from '@/lib/guidance';
+import { trackAccountEvent } from '@/lib/pilot';
 import { localDateString } from '@/lib/dates';
 import { useDoseReminders } from '@/hooks/useDoseReminders';
 import { usePremiumAccess } from '@/hooks/usePremiumAccess';
+import { useIntelligence } from '@/hooks/useIntelligence';
+import { existingPlanningItems } from '@/lib/planner';
+import { planSchedule } from '@/lib/placement';
 import { useVitaData } from '@/hooks/useVitaData';
 import type { DailyDose, DoseStatus, Medication, MedicationInput, ReferenceItem, ScheduleInput } from '@/types';
 
@@ -26,7 +30,7 @@ interface EditorState {
 
 const NOW_REFRESH_MS = 30_000;
 
-export default function App() {
+export default function App({ userId }: { userId: string }) {
   const [tab, setTab] = useState<TabId>(() =>
     new URLSearchParams(window.location.search).get('tab') === 'plans' ? 'plans' : 'today',
   );
@@ -45,6 +49,25 @@ export default function App() {
 
   const { medications, logs, references, timing, interactionPairs, loadState, errorMessage, refresh } =
     useVitaData(selectedKey);
+  const intelligence = useIntelligence(medications);
+
+  useEffect(() => {
+    function trackSession() {
+      if (document.visibilityState === 'visible') trackAccountEvent(userId, { event: 'session_started' });
+    }
+    trackSession();
+    document.addEventListener('visibilitychange', trackSession);
+    window.addEventListener('pageshow', trackSession);
+    return () => {
+      document.removeEventListener('visibilitychange', trackSession);
+      window.removeEventListener('pageshow', trackSession);
+    };
+  }, [userId]);
+
+  useEffect(() => {
+    if (loadState === 'error') trackAccountEvent(userId, { event: 'operation_failed', operation: 'load_today' });
+    if (loadState === 'ready' && tab === 'today') trackAccountEvent(userId, { event: 'step_view', step: 'today' });
+  }, [loadState, tab, userId]);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), NOW_REFRESH_MS);
@@ -63,14 +86,19 @@ export default function App() {
   const { pending: reminders, dismiss: dismissReminder } = useDoseReminders(dueDoses, todayKey);
 
   const guidance = useMemo(
-    () => buildGuidanceIndex(medications, timing, interactionPairs),
-    [medications, timing, interactionPairs],
+    () => buildGuidanceIndex(medications, timing, interactionPairs, intelligence.bundles),
+    [medications, timing, interactionPairs, intelligence.bundles],
   );
   const findings = useMemo(
     () => findInteractions(medications, interactionPairs),
     [medications, interactionPairs],
   );
-
+  const sourceReview = useMemo(
+    () => medications.some((item) => item.intake)
+      ? planSchedule(existingPlanningItems(medications, intelligence.bundles), intelligence.preferences)
+      : undefined,
+    [medications, intelligence.bundles, intelligence.preferences],
+  );
 
   const runDoseAction = useCallback(
     async (action: () => Promise<void>) => {
@@ -91,7 +119,12 @@ export default function App() {
   function handleRecord(dose: DailyDose, status: DoseStatus) {
     const consumesPill = status === 'taken' && dose.status !== 'taken';
     runDoseAction(async () => {
-      await recordDose(dose.schedule.id, selectedKey, status);
+      try {
+        await recordDose(dose.schedule.id, selectedKey, status);
+      } catch (err) {
+        trackAccountEvent(userId, { event: 'operation_failed', operation: 'log_dose' });
+        throw err;
+      }
       if (consumesPill) await adjustPillCount(dose.medication.id, -1);
     });
   }
@@ -215,6 +248,7 @@ export default function App() {
               references={references}
               guidance={guidance}
               findings={findings}
+              sourceReview={sourceReview}
               onAdd={() => openEditor({ medication: null, prefill: null })}
               onEdit={(medication) => openEditor({ medication, prefill: null })}
             />
@@ -248,6 +282,8 @@ export default function App() {
           onClose={() => setEditor(null)}
           onSave={handleSaveMedication}
           onDelete={handleDeleteMedication}
+          medications={medications}
+          intelligence={intelligence}
           onUpgrade={upgradeFromEditor}
         />
       )}

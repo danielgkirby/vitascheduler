@@ -24,6 +24,27 @@ const COUNT_PATTERNS = [
 
 export const NO_LABEL_DETAILS: LabelDetails = { dosage: null, pillCount: null };
 
+export interface BottleReader {
+  barcode(image: HTMLCanvasElement): Promise<string | null>;
+  ocr(image: HTMLCanvasElement): Promise<string>;
+}
+export const browserBottleReader: BottleReader = {
+  async barcode(image) {
+    const Detector = (globalThis as unknown as { BarcodeDetector?: new (options: { formats: string[] }) => { detect(image: HTMLCanvasElement): Promise<{ rawValue: string }[]> } }).BarcodeDetector;
+    if (!Detector) return null;
+    try { return (await new Detector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] }).detect(image))[0]?.rawValue ?? null; }
+    catch { return null; }
+  },
+  ocr: async (image) => (await readLabelText(image)).text,
+};
+export async function readBottle(image: HTMLCanvasElement, provider: BottleReader = browserBottleReader) {
+  const barcode = await provider.barcode(image);
+  const text = await provider.ocr(image);
+  const details = interpretLabel(text, []);
+  return { barcode, name: details.firstLine ?? '', strength: details.dosage, form: /\b(tablet|capsule|softgel|liquid|injection)s?\b/i.exec(text)?.[1] ?? null,
+    ndc: /\bNDC\s*[:#]?\s*(\d{4,5}-\d{3,4}-\d{1,2})\b/i.exec(text)?.[1] ?? null };
+}
+
 export function prepareLabelImage(source: HTMLCanvasElement): HTMLCanvasElement {
   const longest = Math.max(source.width, source.height);
   const target = Math.min(MAX_OCR_EDGE, Math.max(MIN_OCR_EDGE, longest));

@@ -8,7 +8,7 @@ test.skip(env.E2E_INTELLIGENCE_READY !== 'true' || !env.E2E_BASE_URL, 'Requires 
 
 test('live: two official matches, generated explanations, dose logging, and other-account isolation', async ({ page }) => {
   const client = () => createClient(env.VITE_SUPABASE_URL!, env.VITE_SUPABASE_ANON_KEY!, { auth: { persistSession:false,autoRefreshToken:false }, global:{fetch:(url,init)=>fetch(url,{...init,signal:AbortSignal.timeout(15000)})} });
-  const a=client(), b=client(); const marker=`Synthetic E2E ${randomUUID()}`; let originalCompletion: boolean | undefined; let cleanupFailed=false;
+  const a=client(), b=client(); const marker=`Synthetic E2E ${randomUUID()}`; let cleanupFailed=false;
   async function secretFill(locator: Locator, value: string) { try { await locator.fill(value); } catch { throw new Error('Test credential entry failed; values hidden.'); } }
   async function add(query:string, product:RegExp, label?:string) {
     await page.getByRole('button',{name:'Add medication',exact:true}).click();
@@ -34,9 +34,9 @@ test('live: two official matches, generated explanations, dose logging, and othe
     const initial=await a.from('medications').select('id',{count:'exact',head:true});
     if(initial.error||initial.count!==0)throw new Error('Account A must be an otherwise empty dedicated test account.');
     const profile=await a.from('profiles').select('onboarding_completed').single();
-    if(profile.error)throw new Error('Dedicated onboarding profile is required.');
-    originalCompletion=profile.data.onboarding_completed;
-    if((await a.from('profiles').update({onboarding_completed:true}).eq('user_id',(await a.auth.getUser()).data.user!.id)).error)throw new Error('Could not prepare test onboarding state.');
+    if(profile.error || !profile.data.onboarding_completed) {
+      throw new Error('Complete onboarding through the app for dedicated account A, then remove its setup item before running this test.');
+    }
     await page.goto(env.E2E_BASE_URL!);
     await page.getByRole('button',{name:'I already have an account',exact:true}).click();
     await secretFill(page.getByLabel('Email',{exact:true}),env.SUPABASE_TEST_USER_A_EMAIL!);
@@ -62,8 +62,6 @@ test('live: two official matches, generated explanations, dose logging, and othe
       await a.from('medication_schedules').delete().in('medication_id',ids);
       if((await a.from('medications').delete().in('id',ids)).error)cleanupFailed=true;
     }
-    const user=(await a.auth.getUser()).data.user;
-    if(user && originalCompletion !== undefined)await a.from('profiles').update({onboarding_completed:originalCompletion}).eq('user_id',user.id);
     await a.auth.signOut({scope:'local'}); await b.auth.signOut({scope:'local'});
   }
   if(cleanupFailed)throw new Error('Synthetic browser fixture cleanup failed.');

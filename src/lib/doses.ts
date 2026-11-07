@@ -1,10 +1,15 @@
-import type { DailyDose, DoseLog, DoseState, Medication, ScheduleInput } from '@/types';
+import type { DailyDose, DoseLog, DoseState, Medication, MedicationSchedule, ScheduleInput } from '@/types';
 import { currentMinutes, localDateString, minutesOfDay } from '@/lib/dates';
 
 export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 export function createEmptySchedule(): ScheduleInput {
   return { id: null, time_of_day: '08:00', days_of_week: [...ALL_DAYS], with_food: false };
+}
+
+export function isUsableSchedule(schedule: MedicationSchedule): boolean {
+  return schedule.is_active && minutesOfDay(schedule.time_of_day) < 24 * 60 &&
+    schedule.days_of_week.length > 0 && schedule.days_of_week.every((day) => ALL_DAYS.includes(day));
 }
 
 function resolveDoseState(
