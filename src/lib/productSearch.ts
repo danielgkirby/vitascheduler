@@ -1,6 +1,6 @@
 import { searchRx } from '@intelligence/sources';
 import type { Identity } from '@intelligence/schema';
-export function debouncedSearch(onResults: (items: Identity[]) => void, onError: () => void, run = searchRx, delay = 350) {
+export function debouncedSearch(onResults: (items: Identity[]) => void, onError: () => void, run = searchRx, delay = 300) {
   let timer: ReturnType<typeof setTimeout> | undefined; let controller: AbortController | undefined; let epoch = 0;
   const cancel = () => { epoch++; clearTimeout(timer); controller?.abort(); };
   return {

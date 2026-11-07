@@ -195,3 +195,17 @@ Current bounds: 3 MB/source response, 50,000 public source characters/model requ
 Bottle intake is disabled by default. With `VITE_ENABLE_BOTTLE_SCAN=true`, native `BarcodeDetector` is attempted before existing local Tesseract OCR through a `BottleReader` abstraction. OCR extracts identity/strength/form/NDC only, requires user confirmation, and never supplies guidance or frequency. Native barcode coverage and real bottle accuracy remain unverified; UPCs are not assumed to be NDCs. OCR may download worker/language assets, but no paid vision service or image upload was added.
 
 The inherited medication/schedule save spans multiple Data API requests, so a network failure can leave a partial save; refresh and review before retrying. Inventory still changes by one unit per logged dose and does not parse the prescribed amount. Reminders require the browser application and permission. These limitations are not clinical assurances.
+
+### Product search and barcode lookup
+
+Name suggestions search NIH DSLD and NLM RxTerms after 300 ms with at least three characters. Superseded requests are cancelled. Suggestions identify products; they do not supply dose or schedule instructions. Exact medication labels still require confirmation through the existing official-guidance workflow.
+
+Barcode lookup uses the authenticated `medication-intelligence` function. Deploy the updated function to enable its `barcode` action:
+
+```powershell
+npx supabase functions deploy medication-intelligence --project-ref bhksfgpexygouqonaiib
+```
+
+The function checks NIH DSLD, explicit NDC package numbers, and Open Food Facts before falling back to UPCitemdb's free retail lookup. Retail titles are identity information only. UPCs are never truncated into NDCs. UPCitemdb requires no additional key for this trial endpoint, but has shared daily and per-minute quotas; failures leave manual entry available. Warm-instance and browser caches reduce repeat requests but do not guarantee availability or coverage. No migration is required. Existing function authentication, request limits, and allowed origins also apply to barcode lookup.
+
+To check the fix, type `magn` and pause for suggestions, then scan or enter `756880058302`. Review the returned product before saving. Camera decoding on a physical iPhone/Android device still needs device testing. The retail provider's public lookup matched this UPC during investigation; the deployed authenticated barcode action has not been independently tested after these changes.

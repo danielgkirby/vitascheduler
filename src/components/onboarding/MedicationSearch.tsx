@@ -1,3 +1,4 @@
+import ProductNameSuggestions from '@/components/ProductNameSuggestions';
 import { useRef, useState } from 'react';
 import { AlertTriangle, Barcode, Camera, Loader2, Mic, MicOff, Plus, Search } from 'lucide-react';
 import BarcodeScanner from '@/components/onboarding/BarcodeScanner';
@@ -23,6 +24,7 @@ import {
 const DEFAULT_REFILL_THRESHOLD = 7;
 
 interface MedicationSearchProps {
+  onReview: (name: string, category: MedicationInput['category']) => void;
   references: ReferenceItem[];
   medications: Medication[];
   timing: TimingGuidance[];
@@ -47,6 +49,7 @@ function toMedicationInput(reference: ReferenceItem, details: LabelDetails): Med
 }
 
 export default function MedicationSearch({
+  onReview,
   references,
   medications,
   timing,
@@ -55,6 +58,7 @@ export default function MedicationSearch({
   onAdded,
   onFailure,
 }: MedicationSearchProps) {
+  const barcodeRequest = useRef(0);
   const requests = useRef(new Map<string, string>());
   const [query, setQuery] = useState('');
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -118,16 +122,17 @@ export default function MedicationSearch({
   }
 
   async function runBarcodeLookup(code: string) {
+    const request = ++barcodeRequest.current;
     setLookingUp(true);
     setErrorMessage(null);
     setNotice(null);
     try {
       const product = await lookupProduct(code);
-      setBarcodeResult({ code, product });
+      if (request === barcodeRequest.current) setBarcodeResult({ code, product });
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Could not look up this barcode.');
+      if (request === barcodeRequest.current) setErrorMessage(err instanceof Error ? err.message : 'Could not look up this barcode.');
     } finally {
-      setLookingUp(false);
+      if (request === barcodeRequest.current) setLookingUp(false);
     }
   }
 
@@ -160,6 +165,8 @@ export default function MedicationSearch({
           type="search"
           value={query}
           onChange={(e) => {
+            barcodeRequest.current++;
+            setLookingUp(false);
             setQuery(e.target.value);
             setConfirmingId(null);
             setBarcodeResult(null);
@@ -192,6 +199,8 @@ export default function MedicationSearch({
           <Camera className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
+
+      <ProductNameSuggestions query={query} onChoose={onReview} />
 
       {scanning && (
         <MedicationScanner
@@ -265,13 +274,12 @@ export default function MedicationSearch({
                     <button
                       type="button"
                       onClick={() => {
-                        setQuery(barcodeProduct.standardName ?? barcodeProduct.name);
-                        setBarcodeResult(null);
+                        onReview(barcodeProduct.name, barcodeProduct.source === 'FDA NDC' ? 'prescription' : 'supplement');
                       }}
                       className="btn-secondary mt-4 justify-center"
                     >
                       <Search className="h-4 w-4" aria-hidden="true" />
-                      Search for this product
+                      Review and add this product
                     </button>
                   )}
                 </>
