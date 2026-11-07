@@ -24,9 +24,9 @@ export function useVitaData(dayKey: string) {
       const [meds, dayLogs, refs, timingRows, pairs] = await Promise.all([
         fetchMedications(),
         fetchDoseLogsInRange(dayKey, dayKey),
-        fetchReferenceItems(),
-        fetchTimingGuidance(),
-        fetchInteractionPairs(),
+        fetchReferenceItems().catch(() => []),
+        fetchTimingGuidance().catch(() => []),
+        fetchInteractionPairs().catch(() => []),
       ]);
       setMedications(meds);
       setLogs(dayLogs);

@@ -1,3 +1,4 @@
+import type { GuidanceBundle, Intake } from '@intelligence/schema';
 import { minutesOfDay } from '@/lib/dates';
 import type {
   InteractionFinding,
@@ -79,15 +80,32 @@ export function findInteractions(medications: Medication[], pairs: InteractionPa
   return findings.sort((a, b) => severityRank[a.pair.severity] - severityRank[b.pair.severity]);
 }
 
+function currentExplanations(intake: Intake, bundle: GuidanceBundle | undefined): string[] {
+  if (bundle?.status === 'validated' && bundle.source.hash === intake.sourceHash
+      && Date.now() - Date.parse(bundle.source.retrievedAt) <= 86_400_000) {
+    return intake.explanations;
+  }
+  return ['Times follow your saved directions. Refresh official information and regenerate to check current source timing.'];
+}
+
 export function buildGuidanceIndex(
   medications: Medication[],
   timing: TimingGuidance[],
   pairs: InteractionPair[],
+  bundles: Map<string, GuidanceBundle> = new Map(),
 ): Map<string, MedicationGuidance> {
   const index = new Map<string, MedicationGuidance>(
     medications.map((medication) => [
       medication.id,
-      { timing: findTimingForName(medication.name, timing), interactions: [] },
+      {
+        timing: medication.intake ? null : findTimingForName(medication.name, timing),
+        interactions: [],
+        official: medication.catalog_key ? bundles.get(medication.catalog_key) : undefined,
+        prescribedDose: medication.intake?.prescribedDose,
+        explanations: medication.intake
+          ? currentExplanations(medication.intake, medication.catalog_key ? bundles.get(medication.catalog_key) : undefined)
+          : undefined,
+      },
     ]),
   );
 

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
-import { signIn, signUp } from '@/lib/auth';
+import { SIGNUP_NEUTRAL_NOTICE, signIn, signUp } from '@/lib/auth';
 import { recordVisitEvent, type PilotVisit } from '@/lib/pilot';
 
 export type AuthMode = 'signup' | 'login';
@@ -56,7 +56,7 @@ export default function AuthForm({ mode, visit, onModeChange }: AuthFormProps) {
           setSubmitting(false);
           setPassword('');
           setConfirmPassword('');
-          setNotice('Check your email for a confirmation link, then log in.');
+          setNotice(SIGNUP_NEUTRAL_NOTICE);
           onModeChange('login');
         }
       } else {

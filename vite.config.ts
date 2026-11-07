@@ -8,6 +8,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@intelligence': fileURLToPath(new URL('./supabase/functions/_shared/intelligence', import.meta.url)),
     },
   },
   optimizeDeps: {

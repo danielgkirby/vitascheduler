@@ -6,6 +6,7 @@ import IdentifyView from '@/components/IdentifyView';
 import MedicationFormModal from '@/components/MedicationFormModal';
 import PlansView from '@/components/PlansView';
 import PremiumGate from '@/components/PremiumGate';
+import ProfileView from '@/components/ProfileView';
 import RecommendationsView from '@/components/RecommendationsView';
 import TodayView from '@/components/TodayView';
 import WeeklyView from '@/components/WeeklyView';
@@ -16,6 +17,9 @@ import { trackAccountEvent } from '@/lib/pilot';
 import { localDateString } from '@/lib/dates';
 import { useDoseReminders } from '@/hooks/useDoseReminders';
 import { usePremiumAccess } from '@/hooks/usePremiumAccess';
+import { useIntelligence } from '@/hooks/useIntelligence';
+import { existingPlanningItems } from '@/lib/planner';
+import { planSchedule } from '@/lib/placement';
 import { useVitaData } from '@/hooks/useVitaData';
 import type { DailyDose, DoseStatus, Medication, MedicationInput, ReferenceItem, ScheduleInput } from '@/types';
 
@@ -45,6 +49,7 @@ export default function App({ userId }: { userId: string }) {
 
   const { medications, logs, references, timing, interactionPairs, loadState, errorMessage, refresh } =
     useVitaData(selectedKey);
+  const intelligence = useIntelligence(medications);
 
   useEffect(() => {
     function trackSession() {
@@ -73,17 +78,27 @@ export default function App({ userId }: { userId: string }) {
     () => buildDailyDoses(medications, logs, selectedDay, now),
     [medications, logs, selectedDay, now],
   );
-  const reminders = useDoseReminders(doses);
+
+  const dueDoses = useMemo(
+    () => (selectedKey === todayKey ? doses.filter((dose) => dose.state === 'due') : []),
+    [doses, selectedKey, todayKey],
+  );
+  const { pending: reminders, dismiss: dismissReminder } = useDoseReminders(dueDoses, todayKey);
 
   const guidance = useMemo(
-    () => buildGuidanceIndex(medications, timing, interactionPairs),
-    [medications, timing, interactionPairs],
+    () => buildGuidanceIndex(medications, timing, interactionPairs, intelligence.bundles),
+    [medications, timing, interactionPairs, intelligence.bundles],
   );
   const findings = useMemo(
     () => findInteractions(medications, interactionPairs),
     [medications, interactionPairs],
   );
-
+  const sourceReview = useMemo(
+    () => medications.some((item) => item.intake)
+      ? planSchedule(existingPlanningItems(medications, intelligence.bundles), intelligence.preferences)
+      : undefined,
+    [medications, intelligence.bundles, intelligence.preferences],
+  );
 
   const runDoseAction = useCallback(
     async (action: () => Promise<void>) => {
@@ -150,6 +165,11 @@ export default function App({ userId }: { userId: string }) {
     setTab('plans');
   }
 
+  function upgradeFromEditor() {
+    setEditor(null);
+    goToPlans();
+  }
+
   return (
     <AppShell
       activeTab={tab}
@@ -211,16 +231,14 @@ export default function App({ userId }: { userId: string }) {
               doses={doses}
               hasMedications={medications.length > 0}
               busy={busy}
-              permission={reminders.permission}
-              onRequestPermission={reminders.requestPermission}
               onRecord={handleRecord}
               onUndo={handleUndo}
               onGoToCabinet={() => setTab('cabinet')}
               onOpenWeek={() => setWeekOpen(true)}
-              alerts={reminders.alerts}
-              onDismissAlert={reminders.dismissAlert}
               guidance={guidance}
               medications={medications}
+              reminders={reminders}
+              onDismissReminder={dismissReminder}
             />
           )}
 
@@ -230,6 +248,7 @@ export default function App({ userId }: { userId: string }) {
               references={references}
               guidance={guidance}
               findings={findings}
+              sourceReview={sourceReview}
               onAdd={() => openEditor({ medication: null, prefill: null })}
               onEdit={(medication) => openEditor({ medication, prefill: null })}
             />
@@ -250,6 +269,8 @@ export default function App({ userId }: { userId: string }) {
           )}
 
           {tab === 'plans' && <PlansView />}
+
+          {tab === 'profile' && <ProfileView access={access} onUpgrade={goToPlans} />}
         </div>
       )}
 
@@ -261,6 +282,9 @@ export default function App({ userId }: { userId: string }) {
           onClose={() => setEditor(null)}
           onSave={handleSaveMedication}
           onDelete={handleDeleteMedication}
+          medications={medications}
+          intelligence={intelligence}
+          onUpgrade={upgradeFromEditor}
         />
       )}
     </AppShell>

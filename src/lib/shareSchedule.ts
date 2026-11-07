@@ -10,6 +10,7 @@ export interface ShareableDose {
 export const DOSE_STATE_LABELS: Record<string, string> = {
   taken: 'Taken',
   skipped: 'Skipped',
+  postponed: 'Postponed',
   missed: 'Missed',
   due: 'Due now',
   upcoming: 'Upcoming',

@@ -6,9 +6,10 @@ export interface Credentials {
   password: string;
 }
 
+export const SIGNUP_NEUTRAL_NOTICE = 'If you receive a confirmation email, follow its link before logging in.';
+
 function describeAuthError(message: string): string {
   const lower = message.toLowerCase();
-  if (lower.includes('already registered')) return 'An account with this email already exists. Try logging in instead.';
   if (lower.includes('invalid login credentials')) return 'That email and password do not match an account.';
   if (lower.includes('email not confirmed')) return 'Please confirm your email address before logging in.';
   if (lower.includes('password should be at least')) return 'Your password must be at least 8 characters.';
@@ -29,7 +30,11 @@ export async function signUp({ email, password }: Credentials, visit: PilotVisit
     password,
     options: { data: { pilot_visit_id: visit.id } },
   });
-  if (error) throw new Error(describeAuthError(error.message));
+  if (error) {
+    // Do not reveal whether this email already has an account.
+    if (error.message.toLowerCase().includes('already registered')) return { signedIn: false };
+    throw new Error(describeAuthError(error.message));
+  }
   return { signedIn: data.session !== null };
 }
 
@@ -41,4 +46,41 @@ export async function signIn({ email, password }: Credentials): Promise<void> {
 export async function signOut(): Promise<void> {
   const { error } = await supabase.auth.signOut();
   if (error) throw new Error(describeAuthError(error.message));
+}
+
+export interface EmailChangeResult {
+  confirmationPending: boolean;
+}
+
+export async function changeEmail(newEmail: string): Promise<EmailChangeResult> {
+  const { data, error } = await supabase.auth.updateUser({ email: newEmail });
+  if (error) {
+    if (error.message.toLowerCase().includes('already')) {
+      throw new Error('That email address is already used by another account.');
+    }
+    throw new Error(describeAuthError(error.message));
+  }
+  return { confirmationPending: Boolean(data.user?.new_email) };
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user?.email) throw new Error('Please log in again to change your password.');
+
+  const { error: verifyError } = await supabase.auth.signInWithPassword({
+    email: userData.user.email,
+    password: currentPassword,
+  });
+  if (verifyError) throw new Error('Your current password is not correct.');
+
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw new Error(describeAuthError(error.message));
+}
+
+export async function deleteAccount(): Promise<void> {
+  const { data, error } = await supabase.functions.invoke<{ deleted?: boolean; error?: string }>('delete-account');
+  if (error || !data?.deleted) {
+    throw new Error(data?.error ?? 'Could not delete your account. Please try again.');
+  }
+  await supabase.auth.signOut({ scope: 'local' });
 }

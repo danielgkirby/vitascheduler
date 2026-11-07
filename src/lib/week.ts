@@ -1,5 +1,6 @@
-import { currentMinutes, localDateString, minutesOfDay } from '@/lib/dates';
-import type { DoseLog, DoseStatus, Medication } from '@/types';
+import { localDateString } from '@/lib/dates';
+import { buildDailyDoses } from '@/lib/doses';
+import type { DailyDose, DoseLog, DoseStatus, Medication } from '@/types';
 
 export type WeekDoseState = DoseStatus | 'missed' | 'due' | 'upcoming';
 
@@ -37,17 +38,8 @@ export function addDays(date: Date, amount: number): Date {
   return next;
 }
 
-function resolveState(
-  log: DoseLog | undefined,
-  dateKey: string,
-  time: string,
-  todayKey: string,
-  nowMinutes: number,
-): WeekDoseState {
-  if (log) return log.status;
-  if (dateKey < todayKey) return 'missed';
-  if (dateKey === todayKey && minutesOfDay(time) <= nowMinutes) return 'due';
-  return 'upcoming';
+function toWeekState(dose: DailyDose): WeekDoseState {
+  return dose.status ?? (dose.state === 'logged' ? 'missed' : dose.state);
 }
 
 export function buildWeek(
@@ -57,32 +49,17 @@ export function buildWeek(
   now: Date,
 ): WeekDay[] {
   const todayKey = localDateString(now);
-  const nowMinutes = currentMinutes(now);
-  const logIndex = new Map(logs.map((log) => [`${log.schedule_id}|${log.log_date}`, log]));
 
   return Array.from({ length: 7 }, (_, offset) => {
     const date = addDays(weekStart, offset);
     const dateKey = localDateString(date);
-    const weekday = date.getDay();
-    const doses: WeekDose[] = [];
-
-    for (const medication of medications) {
-      for (const schedule of medication.medication_schedules) {
-        const log = logIndex.get(`${schedule.id}|${dateKey}`);
-        const isScheduledDay = schedule.is_active && schedule.days_of_week.includes(weekday);
-        if (!isScheduledDay && !log) continue;
-
-        doses.push({
-          key: `${schedule.id}-${dateKey}`,
-          medication,
-          time: schedule.time_of_day,
-          withFood: schedule.with_food,
-          state: resolveState(log, dateKey, schedule.time_of_day, todayKey, nowMinutes),
-        });
-      }
-    }
-
-    doses.sort((a, b) => minutesOfDay(a.time) - minutesOfDay(b.time));
+    const doses: WeekDose[] = buildDailyDoses(medications, logs, date, now).map((dose) => ({
+      key: `${dose.key}-${dateKey}`,
+      medication: dose.medication,
+      time: dose.time,
+      withFood: dose.schedule.with_food,
+      state: toWeekState(dose),
+    }));
     return { dateKey, date, isToday: dateKey === todayKey, doses };
   });
 }

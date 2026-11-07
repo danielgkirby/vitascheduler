@@ -7,7 +7,7 @@ import { CATEGORY_LABELS, type ReferenceItem } from '@/types';
 type Phase =
   | { name: 'camera' }
   | { name: 'reading' }
-  | { name: 'review'; reading: LabelReading }
+  | { name: 'review'; reading: LabelReading; prepared: HTMLCanvasElement }
   | { name: 'error'; message: string };
 
 interface MedicationScannerProps {
@@ -23,12 +23,12 @@ export default function MedicationScanner({ references, onClose, onAddReference,
   async function handleCapture(image: HTMLCanvasElement) {
     setPhase({ name: 'reading' });
     try {
-      const text = await readLabelText(image);
+      const { text, prepared } = await readLabelText(image);
       if (!text.trim()) {
         setPhase({ name: 'error', message: 'We could not find any printed text. Try again with the label filling the frame.' });
         return;
       }
-      setPhase({ name: 'review', reading: interpretLabel(text, references) });
+      setPhase({ name: 'review', reading: interpretLabel(text, references), prepared });
     } catch {
       setPhase({ name: 'error', message: 'Something went wrong while reading the label. Please try again.' });
     }
@@ -72,12 +72,21 @@ export default function MedicationScanner({ references, onClose, onAddReference,
         )}
 
         {phase.name === 'review' && (
-          <ReviewCard
-            reading={phase.reading}
-            onAdd={(reference) => onAddReference(reference, phase.reading)}
-            onSearchText={(text) => onUseText(text)}
-            onRetake={() => setPhase({ name: 'camera' })}
-          />
+          <>
+            <ReviewCard
+              reading={phase.reading}
+              onAdd={(reference) => onAddReference(reference, phase.reading)}
+              onSearchText={(text) => onUseText(text)}
+              onRetake={() => setPhase({ name: 'camera' })}
+            />
+            {import.meta.env.DEV && (
+              <details className="mt-4 rounded-xl border border-dashed border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
+                <summary className="cursor-pointer font-semibold">Debug: OCR input and raw text</summary>
+                <img src={phase.prepared.toDataURL('image/png')} alt="Preprocessed label" className="mt-3 w-full rounded-lg" />
+                <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap">{phase.reading.text}</pre>
+              </details>
+            )}
+          </>
         )}
       </div>
     </div>

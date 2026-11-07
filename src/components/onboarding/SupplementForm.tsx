@@ -5,20 +5,21 @@ import { saveOnboardingItem } from '@/lib/api';
 import { createEmptySchedule } from '@/lib/doses';
 import { planMedication } from '@/lib/placement';
 import { matchReferenceItems } from '@/lib/referenceSearch';
-import type { InteractionPair, Medication, ReferenceItem, TimingGuidance } from '@/types';
+import type { InteractionPair, MealClock, Medication, ReferenceItem, TimingGuidance } from '@/types';
 
 interface SupplementFormProps {
   references: ReferenceItem[];
   medications: Medication[];
   timing: TimingGuidance[];
   pairs: InteractionPair[];
+  meals: MealClock | null;
   onAdded: () => Promise<void>;
   onFailure: (operation: 'save_supplement' | 'load_routine') => void;
 }
 
 const MAX_NAME_LENGTH = 100;
 
-export default function SupplementForm({ references, medications, timing, pairs, onAdded, onFailure }: SupplementFormProps) {
+export default function SupplementForm({ references, medications, timing, pairs, meals, onAdded, onFailure }: SupplementFormProps) {
   const [query, setQuery] = useState('');
   const [selection, setSelection] = useState<{ name: string; reference: ReferenceItem | null } | null>(null);
   const [schedule, setSchedule] = useState(createEmptySchedule);
@@ -29,7 +30,7 @@ export default function SupplementForm({ references, medications, timing, pairs,
 
   function select(name: string, reference: ReferenceItem | null) {
     setSelection({ name, reference });
-    setSchedule(planMedication(name, medications, timing, pairs).schedule);
+    setSchedule(planMedication(name, medications, timing, pairs, meals).schedule);
     setError(null);
   }
 

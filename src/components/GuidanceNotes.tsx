@@ -1,5 +1,6 @@
 import { SLOT_LABELS, findingKey } from '@/lib/guidance';
 import type { InteractionFinding, MedicationGuidance } from '@/types';
+import OfficialGuidance from '@/components/OfficialGuidance';
 
 interface GuidanceNotesProps {
   medicationId: string;
@@ -15,10 +16,12 @@ const SEVERITY_TEXT: Record<InteractionFinding['pair']['severity'], string> = {
 export default function GuidanceNotes({ medicationId, guidance }: GuidanceNotesProps) {
   if (!guidance) return null;
   const { timing, interactions } = guidance;
-  if (!timing && interactions.length === 0) return null;
 
   return (
     <div className="mt-1.5 flex flex-col gap-1 text-xs">
+      {guidance.prescribedDose && <p>Prescribed dose: {guidance.prescribedDose}</p>}
+      <OfficialGuidance bundle={guidance.official} />
+      {Boolean(guidance.explanations?.length) && <details><summary className="cursor-pointer font-medium">Why this time?</summary>{guidance.explanations?.map((text, i) => <p key={i}>{text}</p>)}</details>}
       {timing && (
         <p className="text-slate-500">
           Suggested: {SLOT_LABELS[timing.time_slot]}
@@ -30,8 +33,7 @@ export default function GuidanceNotes({ medicationId, guidance }: GuidanceNotesP
         const severityLabel = finding.pair.severity.charAt(0).toUpperCase() + finding.pair.severity.slice(1);
         return (
           <div key={findingKey(finding)} className={`flex flex-col gap-1 font-medium ${SEVERITY_TEXT[finding.pair.severity]}`}>
-            {finding.timingConflict && <p>Keep {finding.pair.separate_hours} hours apart from {other.name}</p>}
-            <p>{severityLabel} interaction with {other.name}</p>
+            <p>Unverified reference warning ({severityLabel}) with {other.name}; confirm against official sources.</p>
           </div>
         );
       })}

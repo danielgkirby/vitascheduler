@@ -18,12 +18,12 @@ export default function SignOutButton() {
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex w-full flex-col items-center gap-2">
       <button
         type="button"
         onClick={handleClick}
         disabled={signingOut}
-        className="btn-secondary !px-3 !py-2 text-sm"
+        className="btn-secondary w-full min-w-[12rem] !px-6 !py-3 text-sm sm:w-auto"
       >
         <LogOut className="h-4 w-4" aria-hidden="true" />
         Log out

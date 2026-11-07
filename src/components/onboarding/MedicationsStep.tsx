@@ -1,18 +1,36 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Loader2, Pill, RefreshCw } from 'lucide-react';
+import { CheckCircle2, Loader2, Pill, Plus, RefreshCw } from 'lucide-react';
+import MedicationFormModal from '@/components/MedicationFormModal';
 import MedicationSearch from '@/components/onboarding/MedicationSearch';
 import SupplementForm from '@/components/onboarding/SupplementForm';
-import { completeOnboarding, fetchInteractionPairs, fetchMedications, fetchReferenceItems, fetchTimingGuidance } from '@/lib/api';
+import {
+  completeOnboarding,
+  fetchInteractionPairs,
+  fetchMedications,
+  fetchProfile,
+  fetchReferenceItems,
+  fetchTimingGuidance,
+  saveMedication,
+} from '@/lib/api';
 import { formatTimeOfDay, WEEKDAY_LABELS } from '@/lib/dates';
 import { isUsableSchedule } from '@/lib/doses';
+import { toMealClock } from '@/lib/mealTimes';
 import { trackAccountEvent, type PilotOperation } from '@/lib/pilot';
-import { CATEGORY_LABELS, type InteractionPair, type Medication, type ReferenceItem, type TimingGuidance } from '@/types';
+import {
+  CATEGORY_LABELS,
+  type InteractionPair,
+  type MealClock,
+  type Medication,
+  type ReferenceItem,
+  type TimingGuidance,
+} from '@/types';
 
 interface SetupData {
   references: ReferenceItem[];
   timing: TimingGuidance[];
   pairs: InteractionPair[];
   medications: Medication[];
+  meals: MealClock | null;
 }
 
 interface MedicationsStepProps {
@@ -36,6 +54,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
   const [loadError, setLoadError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
 
   const onFailure = useCallback((operation: PilotOperation) => {
     trackAccountEvent(userId, { event: 'operation_failed', operation });
@@ -44,13 +63,18 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
   const loadAll = useCallback(async () => {
     setLoadError(null);
     try {
-      const [references, timing, pairs, medications] = await Promise.all([
+      const [references, timing, pairs, medications, profile] = await Promise.all([
         fetchReferenceItems(),
         fetchTimingGuidance(),
         fetchInteractionPairs(),
         fetchMedications(),
+        fetchProfile(),
       ]);
-      setData({ references, timing, pairs, medications });
+      const meals = profile ? toMealClock(profile) : null;
+      if (!profile || (!meals && !profile.meal_times_skipped)) {
+        throw new Error('Set your meal times before adding medications.');
+      }
+      setData({ references, timing, pairs, medications, meals });
     } catch (err) {
       onFailure('load_routine');
       setLoadError(err instanceof Error ? err.message : 'Could not load the medication list.');
@@ -101,7 +125,6 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
   }
 
   const canFinish = data.medications.some((item) => item.name.trim() && item.medication_schedules.some(isUsableSchedule));
-  const ItemForm = isPilot ? SupplementForm : MedicationSearch;
 
   return (
     <section className="animate-fade-up">
@@ -115,18 +138,32 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
           : 'Search for everything you take. Each item is placed at a suitable time of day and checked against the rest of your cabinet. You can edit doses and schedules later in My Cabinet.'}
       </p>
 
-      {(!isPilot || !canFinish) && (
+      {isPilot ? (
+        !canFinish && (
+          <div className="mt-8">
+            <SupplementForm {...data} onAdded={refreshCabinet} onFailure={onFailure} />
+          </div>
+        )
+      ) : data.meals && (
         <div className="mt-8">
-          <ItemForm {...data} onAdded={refreshCabinet} onFailure={onFailure} />
+          <MedicationSearch {...data} meals={data.meals} onAdded={refreshCabinet} onFailure={onFailure} />
         </div>
       )}
 
       <div className="mt-10">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">Your cabinet</h2>
-          <p className="text-sm text-slate-500">
-            {data.medications.length} {data.medications.length === 1 ? 'item' : 'items'}
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-baseline gap-3">
+            <h2 className="text-lg font-semibold text-slate-900">Your cabinet</h2>
+            <p className="text-sm text-slate-500">
+              {data.medications.length} {data.medications.length === 1 ? 'item' : 'items'}
+            </p>
+          </div>
+          {!isPilot && (
+            <button type="button" onClick={() => setFormOpen(true)} className="btn-secondary">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add Medications
+            </button>
+          )}
         </div>
 
         {data.medications.length === 0 ? (
@@ -148,6 +185,18 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
           </ul>
         )}
       </div>
+
+      {formOpen && (
+        <MedicationFormModal
+          medication={null}
+          prefill={null}
+          onClose={() => setFormOpen(false)}
+          onSave={async (input, schedules) => {
+            await saveMedication(input, schedules, null);
+            await refreshCabinet();
+          }}
+        />
+      )}
 
       {finishError && (
         <p role="alert" className="mt-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">

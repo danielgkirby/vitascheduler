@@ -3,6 +3,7 @@ import { BellRing, Clock, Pill, Plus, Search, Utensils } from 'lucide-react';
 import GuidanceNotes from '@/components/GuidanceNotes';
 import InteractionSummary from '@/components/InteractionSummary';
 import RefillAlerts from '@/components/RefillAlerts';
+import type { Plan } from '@/lib/placement';
 import { identifyReference } from '@/lib/guidance';
 import { daysRemaining, isRunningLow } from '@/lib/supply';
 import { CATEGORY_LABELS, type InteractionFinding, type Medication, type MedicationCategory, type MedicationGuidance, type ReferenceItem } from '@/types';
@@ -13,6 +14,7 @@ interface CabinetViewProps {
   references: ReferenceItem[];
   guidance: Map<string, MedicationGuidance>;
   findings: InteractionFinding[];
+  sourceReview?: Plan;
   onAdd: () => void;
   onEdit: (medication: Medication) => void;
 }
@@ -27,15 +29,7 @@ const CATEGORY_STYLES: Record<MedicationCategory, string> = {
   other: 'bg-zinc-100 text-zinc-700 ring-zinc-300',
 };
 
-function describeDays(days: number[]): string {
-  if (days.length === 7) return 'Every day';
-  const weekdays = [1, 2, 3, 4, 5];
-  if (days.length === 5 && weekdays.every((d) => days.includes(d))) return 'Weekdays';
-  if (days.length === 2 && days.includes(0) && days.includes(6)) return 'Weekends';
-  return [...days].sort((a, b) => a - b).map((d) => WEEKDAY_LABELS[d]).join(', ');
-}
-
-export default function CabinetView({ medications, references, guidance, findings, onAdd, onEdit }: CabinetViewProps) {
+export default function CabinetView({ medications, references, guidance, findings, sourceReview, onAdd, onEdit }: CabinetViewProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | MedicationCategory>('all');
 
@@ -68,6 +62,7 @@ export default function CabinetView({ medications, references, guidance, finding
       </header>
 
       <InteractionSummary findings={findings} medicationCount={medications.length} />
+      {sourceReview && <InteractionSummary findings={findings} medicationCount={medications.length} sourceReview={sourceReview} />}
 
       <RefillAlerts medications={medications} />
 
@@ -137,6 +132,14 @@ export default function CabinetView({ medications, references, guidance, finding
       )}
     </div>
   );
+}
+
+function describeDays(days: number[]): string {
+  if (days.length === 7) return 'Every day';
+  const weekdays = [1, 2, 3, 4, 5];
+  if (days.length === 5 && weekdays.every((d) => days.includes(d))) return 'Weekdays';
+  if (days.length === 2 && days.includes(0) && days.includes(6)) return 'Weekends';
+  return [...days].sort((a, b) => a - b).map((d) => WEEKDAY_LABELS[d]).join(', ');
 }
 
 function SupplyLine({ medication }: { medication: Medication }) {

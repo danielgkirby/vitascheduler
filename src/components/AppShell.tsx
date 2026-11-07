@@ -1,15 +1,22 @@
 import type { ReactNode } from 'react';
-import { CalendarCheck, CreditCard, Pill, Search, Sparkles } from 'lucide-react';
-import SignOutButton from '@/components/SignOutButton';
+import { CalendarCheck, CreditCard, House, Pill, Search, Sparkles, UserRound, type LucideIcon } from 'lucide-react';
 
-export type TabId = 'today' | 'cabinet' | 'identify' | 'recommendations' | 'plans';
+export type TabId = 'today' | 'cabinet' | 'identify' | 'recommendations' | 'plans' | 'profile';
 
-const TABS: { id: TabId; label: string; icon: typeof Pill }[] = [
+const TABS: { id: Exclude<TabId, 'profile'>; label: string; icon: typeof Pill }[] = [
   { id: 'today', label: 'Today', icon: CalendarCheck },
   { id: 'cabinet', label: 'My Cabinet', icon: Pill },
   { id: 'identify', label: 'Identify', icon: Search },
   { id: 'recommendations', label: 'Recommendations', icon: Sparkles },
   { id: 'plans', label: 'Plans', icon: CreditCard },
+];
+
+const MOBILE_TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
+  { id: 'today', label: 'Home', icon: House },
+  { id: 'cabinet', label: 'My Cabinet', icon: Pill },
+  { id: 'identify', label: 'Identify', icon: Search },
+  { id: 'recommendations', label: 'Recommendations', icon: Sparkles },
+  { id: 'profile', label: 'User Profile', icon: UserRound },
 ];
 
 interface AppShellProps {
@@ -19,6 +26,8 @@ interface AppShellProps {
 }
 
 export default function AppShell({ activeTab, onTabChange, children }: AppShellProps) {
+  const onProfile = activeTab === 'profile';
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -54,7 +63,17 @@ export default function AppShell({ activeTab, onTabChange, children }: AppShellP
             })}
           </nav>
 
-          <SignOutButton />
+          {!onProfile && (
+            <button
+              type="button"
+              onClick={() => onTabChange('profile')}
+              aria-label="Open User Profile"
+              title="User Profile"
+              className="hidden h-11 md:flex w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-brand-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-brand-50 hover:shadow-md"
+            >
+              <UserRound className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </header>
 
@@ -64,8 +83,8 @@ export default function AppShell({ activeTab, onTabChange, children }: AppShellP
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        <div className="grid grid-cols-5">
-          {TABS.map((tab) => {
+        <div className="flex items-stretch justify-around px-1">
+          {MOBILE_TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = tab.id === activeTab;
             return (
@@ -74,12 +93,12 @@ export default function AppShell({ activeTab, onTabChange, children }: AppShellP
                 type="button"
                 onClick={() => onTabChange(tab.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex flex-col items-center gap-1 py-3 text-xs font-medium transition-colors duration-200 ${
+                className={`flex flex-auto flex-col items-center gap-1 whitespace-nowrap py-2 text-[11px] font-medium transition-colors duration-200 ${
                   isActive ? 'text-brand-700' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
                 <span
-                  className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-200 ${
+                  className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-200 ${
                     isActive ? 'bg-brand-100' : ''
                   }`}
                 >

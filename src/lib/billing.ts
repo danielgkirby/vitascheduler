@@ -29,7 +29,10 @@ export async function fetchBillingPlans(): Promise<BillingPlan[]> {
     .from('billing_plans')
     .select('id, name, description, amount_cents, currency, interval')
     .order('sort_order', { ascending: true });
-  if (error) throw new Error(`Could not load plans: ${error.message}`);
+  if (error) {
+    console.error('Could not load plans:', error);
+    throw new Error('Could not load plans. Please try again.');
+  }
   return (data ?? []) as BillingPlan[];
 }
 
@@ -38,7 +41,10 @@ export async function fetchPurchases(): Promise<Purchase[]> {
     .from('purchases')
     .select('id, plan_id, mode, status, current_period_end, created_at')
     .order('created_at', { ascending: false });
-  if (error) throw new Error(`Could not load your purchases: ${error.message}`);
+  if (error) {
+    console.error('Could not load your purchases:', error);
+    throw new Error('Could not load your purchases. Please try again.');
+  }
   return (data ?? []) as Purchase[];
 }
 

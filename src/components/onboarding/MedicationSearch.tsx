@@ -1,16 +1,19 @@
 import { useRef, useState } from 'react';
-import { AlertTriangle, Camera, Loader2, Mic, MicOff, Plus, Search } from 'lucide-react';
+import { AlertTriangle, Barcode, Camera, Loader2, Mic, MicOff, Plus, Search } from 'lucide-react';
+import BarcodeScanner from '@/components/onboarding/BarcodeScanner';
 import MedicationScanner from '@/components/onboarding/MedicationScanner';
 import { saveOnboardingItem } from '@/lib/api';
-import { SLOT_LABELS, findCandidateInteractions } from '@/lib/guidance';
+import { findCandidateInteractions } from '@/lib/guidance';
 import { matchReferenceItems } from '@/lib/referenceSearch';
 import { formatTimeOfDay } from '@/lib/dates';
 import { planMedication } from '@/lib/placement';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
-import { NO_LABEL_DETAILS, type LabelDetails } from '@/lib/medicationScan';
+import { NO_LABEL_DETAILS, findReference, type LabelDetails } from '@/lib/medicationScan';
+import { lookupProduct, normalizeBarcode, type ProductMatch } from '@/lib/productLookup';
 import {
   CATEGORY_LABELS,
   type InteractionPair,
+  type MealClock,
   type Medication,
   type MedicationInput,
   type ReferenceItem,
@@ -24,6 +27,7 @@ interface MedicationSearchProps {
   medications: Medication[];
   timing: TimingGuidance[];
   pairs: InteractionPair[];
+  meals: MealClock;
   onAdded: () => Promise<void>;
   onFailure: (operation: 'save_supplement' | 'load_routine') => void;
 }
@@ -42,7 +46,15 @@ function toMedicationInput(reference: ReferenceItem, details: LabelDetails): Med
   };
 }
 
-export default function MedicationSearch({ references, medications, timing, pairs, onAdded, onFailure }: MedicationSearchProps) {
+export default function MedicationSearch({
+  references,
+  medications,
+  timing,
+  pairs,
+  meals,
+  onAdded,
+  onFailure,
+}: MedicationSearchProps) {
   const requests = useRef(new Map<string, string>());
   const [query, setQuery] = useState('');
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -51,6 +63,9 @@ export default function MedicationSearch({ references, medications, timing, pair
   const [addingId, setAddingId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [lookingUp, setLookingUp] = useState(false);
+  const [barcodeResult, setBarcodeResult] = useState<{ code: string; product: ProductMatch | null } | null>(null);
+  const [scanningBarcode, setScanningBarcode] = useState(false);
 
   const voice = useVoiceInput((text) => {
     setQuery(text);
@@ -59,6 +74,11 @@ export default function MedicationSearch({ references, medications, timing, pair
 
   const results = matchReferenceItems(references, query);
   const cabinetNames = new Set(medications.map((m) => m.name.trim().toLowerCase()));
+  const barcodeCode = normalizeBarcode(query);
+  const barcodeProduct = barcodeResult?.product ?? null;
+  const barcodeReference = barcodeProduct
+    ? findReference(barcodeProduct.standardName ?? barcodeProduct.name, references)
+    : null;
 
   async function handleAdd(reference: ReferenceItem, details: LabelDetails = NO_LABEL_DETAILS) {
     if (addingId) return;
@@ -77,7 +97,7 @@ export default function MedicationSearch({ references, medications, timing, pair
     setNotice(null);
     let saved = false;
     try {
-      const plan = planMedication(reference.name, medications, timing, pairs);
+      const plan = planMedication(reference.name, medications, timing, pairs, meals);
       const requestId = requests.current.get(reference.id) ?? crypto.randomUUID();
       requests.current.set(reference.id, requestId);
       await saveOnboardingItem(requestId, toMedicationInput(reference, detailsToSave), plan.schedule);
@@ -88,14 +108,34 @@ export default function MedicationSearch({ references, medications, timing, pair
       setConfirmingId(null);
       setPendingDetails(NO_LABEL_DETAILS);
       const when = formatTimeOfDay(plan.schedule.time_of_day);
-      const movedNote = plan.shifted ? ', moved to keep it apart from a conflicting item' : '';
-      setNotice(`${reference.name} added at ${when}${movedNote}.`);
+      setNotice(`${reference.name} added at ${when}. ${plan.reason}`);
     } catch (err) {
       onFailure(saved ? 'load_routine' : 'save_supplement');
       setErrorMessage(err instanceof Error ? err.message : 'Could not add this medication. Please try again.');
     } finally {
       setAddingId(null);
     }
+  }
+
+  async function runBarcodeLookup(code: string) {
+    setLookingUp(true);
+    setErrorMessage(null);
+    setNotice(null);
+    try {
+      const product = await lookupProduct(code);
+      setBarcodeResult({ code, product });
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Could not look up this barcode.');
+    } finally {
+      setLookingUp(false);
+    }
+  }
+
+  function handleBarcodeDetected(code: string) {
+    setScanningBarcode(false);
+    setConfirmingId(null);
+    setQuery(code);
+    void runBarcodeLookup(code);
   }
 
   function handleScanAdd(reference: ReferenceItem, details: LabelDetails) {
@@ -122,6 +162,7 @@ export default function MedicationSearch({ references, medications, timing, pair
           onChange={(e) => {
             setQuery(e.target.value);
             setConfirmingId(null);
+            setBarcodeResult(null);
           }}
           placeholder="Search medications or vitamins, e.g. vitamin D"
           autoComplete="off"
@@ -161,6 +202,19 @@ export default function MedicationSearch({ references, medications, timing, pair
         />
       )}
 
+      {scanningBarcode && (
+        <BarcodeScanner onDetected={handleBarcodeDetected} onClose={() => setScanningBarcode(false)} />
+      )}
+
+      <button
+        type="button"
+        onClick={() => setScanningBarcode(true)}
+        className="btn-secondary mt-3 w-full justify-center"
+      >
+        <Barcode className="h-4 w-4 text-brand-600" aria-hidden="true" />
+        Scan a product barcode
+      </button>
+
       <p aria-live="polite" className="mt-2 min-h-5 text-sm text-slate-500">
         {voice.listening ? 'Listening. Say the name of the medication.' : voice.error ?? ''}
       </p>
@@ -176,10 +230,63 @@ export default function MedicationSearch({ references, medications, timing, pair
         </p>
       )}
 
+      {barcodeCode && (
+        <div className="mt-3">
+          <button
+            type="button"
+            onClick={() => runBarcodeLookup(barcodeCode)}
+            disabled={lookingUp}
+            className="btn-secondary w-full justify-center disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {lookingUp ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Barcode className="h-4 w-4 text-brand-600" aria-hidden="true" />}
+            Look up barcode {barcodeCode}
+          </button>
+
+          {barcodeResult && barcodeResult.code === barcodeCode && (
+            <div role="status" className="animate-fade-up mt-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              {barcodeProduct ? (
+                <>
+                  <p className="text-sm text-slate-500">Found in {barcodeProduct.source}</p>
+                  <p className="mt-1 font-semibold text-slate-900">{barcodeProduct.name}</p>
+                  {barcodeProduct.standardName && (
+                    <p className="mt-1 text-sm text-slate-500">Standard name: {barcodeProduct.standardName}</p>
+                  )}
+                  {barcodeReference ? (
+                    <button
+                      type="button"
+                      onClick={() => handleAdd(barcodeReference)}
+                      disabled={addingId !== null}
+                      className="btn-primary mt-4 justify-center disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      Add {barcodeReference.name} to cabinet
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery(barcodeProduct.standardName ?? barcodeProduct.name);
+                        setBarcodeResult(null);
+                      }}
+                      className="btn-secondary mt-4 justify-center"
+                    >
+                      <Search className="h-4 w-4" aria-hidden="true" />
+                      Search for this product
+                    </button>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm text-slate-600">No product matched this barcode. Try searching by name.</p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       {query.trim() !== '' && (
         <ul className="mt-4 space-y-3">
           {results.map((reference) => {
-            const plan = planMedication(reference.name, medications, timing, pairs);
+            const plan = planMedication(reference.name, medications, timing, pairs, meals);
             const warnings = findCandidateInteractions(reference.name, medications, pairs);
             const inCabinet = cabinetNames.has(reference.name.trim().toLowerCase());
             const confirming = confirmingId === reference.id;
@@ -197,8 +304,12 @@ export default function MedicationSearch({ references, medications, timing, pair
                       {CATEGORY_LABELS[reference.category]} · {reference.common_use}
                     </p>
                     <p className="mt-1 text-sm text-brand-700">
-                      Suggested: {SLOT_LABELS[plan.slot]} at {formatTimeOfDay(plan.schedule.time_of_day)}
+                      Suggested: {plan.anchorLabel} at {formatTimeOfDay(plan.schedule.time_of_day)}
                       {plan.schedule.with_food ? ', with food' : ''}
+                    </p>
+                    <p className={`mt-1 text-xs ${plan.unresolved ? 'font-medium text-amber-800' : 'text-slate-500'}`}>
+                      {plan.unresolved ? 'Conflict: ' : ''}
+                      {plan.reason}
                     </p>
                   </div>
 

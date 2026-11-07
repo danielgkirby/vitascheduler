@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { FREE_LIMIT_MESSAGE } from '@/lib/entitlements';
+import { FreeLimitError } from '@/lib/entitlements';
 import type {
   DoseLog,
   DoseStatus,
@@ -9,6 +9,7 @@ import type {
   MedicationInput,
   InteractionPair,
   MealTimes,
+  SleepTimes,
   Profile,
   ReferenceItem,
   ScheduleInput,
@@ -110,7 +111,7 @@ export async function saveMedication(
       .insert(input)
       .select('id')
       .single();
-    if (error?.message?.includes('FREE_LIMIT_REACHED')) throw new Error(FREE_LIMIT_MESSAGE);
+    if (error?.message?.includes('FREE_LIMIT_REACHED')) throw new FreeLimitError();
     assertNoError(error, 'Could not save medication');
     if (!data) throw new Error('Could not save medication. Please try again.');
     medicationId = data.id as string;
@@ -203,7 +204,7 @@ export async function fetchProfile(): Promise<Profile | null> {
   const userId = await requireUserId();
   const { data, error } = await supabase
     .from('profiles')
-    .select('user_id, helping_for, onboarding_completed, meal_times_skipped, breakfast_time, lunch_time, dinner_time')
+    .select('user_id, helping_for, onboarding_completed, meal_times_skipped, breakfast_time, lunch_time, dinner_time, wake_time, bedtime, weight_lbs')
     .eq('user_id', userId)
     .maybeSingle();
   assertNoError(error, 'Could not load your profile');
@@ -244,8 +245,26 @@ export async function saveOnboardingItem(requestId: string, item: MedicationInpu
     p_days: schedule.days_of_week,
     p_with_food: schedule.with_food,
   });
-  if (error?.message === 'FREE_LIMIT_REACHED') throw new Error(FREE_LIMIT_MESSAGE);
+  if (error?.message === 'FREE_LIMIT_REACHED') throw new FreeLimitError();
   assertNoError(error, 'Could not save your item and schedule');
+}
+
+export async function saveSleepTimes(times: SleepTimes): Promise<void> {
+  const userId = await requireUserId();
+  const { error } = await supabase
+    .from('profiles')
+    .update({ ...times, updated_at: new Date().toISOString() })
+    .eq('user_id', userId);
+  assertNoError(error, 'Could not save your wake-up time and bedtime');
+}
+
+export async function saveWeight(weightLbs: number): Promise<void> {
+  const userId = await requireUserId();
+  const { error } = await supabase
+    .from('profiles')
+    .update({ weight_lbs: weightLbs, updated_at: new Date().toISOString() })
+    .eq('user_id', userId);
+  assertNoError(error, 'Could not save your weight');
 }
 
 export async function completeOnboarding(): Promise<void> {
