@@ -5,7 +5,7 @@ import type { Identity, OfficialSource } from './schema.ts';
 export type Fetcher = typeof fetch;
 const RX = 'https://rxnav.nlm.nih.gov/REST';
 const DM = 'https://dailymed.nlm.nih.gov/dailymed/services/v2';
-const ALLOWED_HOSTS = new Set(['rxnav.nlm.nih.gov', 'dailymed.nlm.nih.gov', 'ods.od.nih.gov', 'api.ods.od.nih.gov', 'api.fda.gov']);
+const ALLOWED_HOSTS = new Set(['clinicaltables.nlm.nih.gov', 'rxnav.nlm.nih.gov', 'dailymed.nlm.nih.gov', 'ods.od.nih.gov', 'api.ods.od.nih.gov', 'api.fda.gov']);
 export async function publicText(url: string, fetcher: Fetcher = fetch): Promise<string> {
   const parsed = new URL(url);
   if (parsed.protocol !== 'https:' || !ALLOWED_HOSTS.has(parsed.hostname) || parsed.username || parsed.password) throw new Error('Source URL is not allowed.');
@@ -35,6 +35,20 @@ export async function searchRx(query: string, fetcher: Fetcher = fetch): Promise
   if (query.trim().length < 3) return [];
   const matches = normalizeRxResults(await json(`${RX}/drugs.json?name=${encodeURIComponent(query.trim())}`, fetcher));
   if (matches.length) return matches;
+  const prefix = await json(`https://clinicaltables.nlm.nih.gov/api/rxterms/v3/search?terms=${encodeURIComponent(query.trim())}&maxList=8&ef=RXCUIS,STRENGTHS_AND_FORMS`, fetcher);
+  const ids = prefix[2]?.RXCUIS;
+  const forms = prefix[2]?.STRENGTHS_AND_FORMS;
+  const seen = new Set<string>();
+  const partial: Identity[] = Array.isArray(prefix[1]) ? prefix[1].flatMap((name: unknown, index: number) => {
+    if (typeof name !== 'string' || !Array.isArray(ids?.[index]) || !Array.isArray(forms?.[index])) return [];
+    return ids[index].flatMap((id: unknown, strengthIndex: number) => {
+      const strength = forms[index][strengthIndex];
+      if (typeof id !== 'string' || !/^\d+$/.test(id) || typeof strength !== 'string' || seen.has(id)) return [];
+      seen.add(id);
+      return [{ key: `rx:${id}`, rxcui: id, name: `${name} ${strength.trim()}`, kind: 'medication' as const, ingredients: [], classes: [] }];
+    });
+  }).slice(0, 20) : [];
+  if (partial.length) return partial;
   const suggestions = await json(`${RX}/spellingsuggestions.json?name=${encodeURIComponent(query.trim())}`, fetcher);
   const suggested = suggestions.suggestionGroup?.suggestionList?.suggestion?.[0];
   return suggested ? normalizeRxResults(await json(`${RX}/drugs.json?name=${encodeURIComponent(suggested)}`, fetcher)) : [];

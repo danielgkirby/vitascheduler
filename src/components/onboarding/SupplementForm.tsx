@@ -1,3 +1,4 @@
+import ProductNameSuggestions from '@/components/ProductNameSuggestions';
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import ScheduleEditor from '@/components/ScheduleEditor';
@@ -94,6 +95,7 @@ export default function SupplementForm({ references, medications, timing, pairs,
                 autoComplete="off"
               />
             </div>
+            <ProductNameSuggestions query={selection ? '' : query} supplementsOnly onChoose={(name) => select(name, null)} />
             {query.trim() && (
               <ul className="space-y-2">
                 {results.map((reference) => (

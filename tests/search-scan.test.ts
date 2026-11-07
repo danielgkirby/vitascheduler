@@ -9,7 +9,7 @@ describe('autocomplete lifecycle', () => {
     const search = debouncedSearch(result, vi.fn(), run);
     search.search('ab'); await vi.advanceTimersByTimeAsync(500); expect(run).not.toHaveBeenCalled();
     search.search('abc'); await vi.advanceTimersByTimeAsync(200); search.search('abcd');
-    await vi.advanceTimersByTimeAsync(349); expect(run).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(299); expect(run).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1); expect(run).toHaveBeenCalledTimes(1); expect(run.mock.calls[0][0]).toBe('abcd');
     search.cancel();
   });
