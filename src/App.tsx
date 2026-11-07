@@ -17,6 +17,8 @@ import { trackAccountEvent } from '@/lib/pilot';
 import { listenForReminderOpens } from '@/lib/notifications';
 import { localDateString } from '@/lib/dates';
 import { useDoseReminders } from '@/hooks/useDoseReminders';
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { onIos, syncDoseNotifications } from '@/lib/doseNotifications';
 import { usePremiumAccess } from '@/hooks/usePremiumAccess';
 import { useIntelligence } from '@/hooks/useIntelligence';
 import { existingPlanningItems } from '@/lib/planner';
@@ -51,6 +53,42 @@ export default function App({ userId }: { userId: string }) {
   const { medications, logs, references, timing, interactionPairs, loadState, errorMessage, refresh } =
     useVitaData(selectedKey);
   const intelligence = useIntelligence(medications);
+
+  const refreshNotifications = useCallback(() => {
+    void syncDoseNotifications().catch((error) => console.warn('Could not update dose notifications', error));
+  }, []);
+
+  useEffect(() => {
+    if (!onIos() || loadState !== 'ready') return;
+    refreshNotifications();
+  }, [loadState, todayKey, refreshNotifications]);
+
+  useEffect(() => {
+    if (!onIos()) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshNotifications();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('pageshow', onVisible);
+    let disposed = false;
+    let removeListener: (() => Promise<void>) | null = null;
+    void LocalNotifications.addListener('localNotificationActionPerformed', () => {
+      setTab('today');
+      setWeekOpen(false);
+      setPickedDay(null);
+      void refresh();
+      refreshNotifications();
+    }).then((handle) => {
+      if (disposed) return handle.remove();
+      removeListener = () => handle.remove();
+    }).catch((error) => console.warn('Could not listen for dose notifications', error));
+    return () => {
+      disposed = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pageshow', onVisible);
+      void removeListener?.();
+    };
+  }, [refresh, refreshNotifications]);
 
   useEffect(() => {
     function trackSession() {
@@ -113,13 +151,14 @@ export default function App({ userId }: { userId: string }) {
       try {
         await action();
         await refresh();
+        refreshNotifications();
       } catch (err) {
         setActionError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
       } finally {
         setBusy(false);
       }
     },
-    [refresh],
+    [refresh, refreshNotifications],
   );
 
   function handleRecord(dose: DailyDose, status: DoseStatus) {
@@ -154,12 +193,14 @@ export default function App({ userId }: { userId: string }) {
       await saveMedication(input, schedules, existing);
     } finally {
       await refresh();
+      refreshNotifications();
     }
   }
 
   async function handleDeleteMedication(medication: Medication) {
     await deleteMedication(medication.id);
     await refresh();
+    refreshNotifications();
   }
 
   function openEditor(state: EditorState) {

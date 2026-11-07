@@ -13,6 +13,7 @@ import {
   saveMedication,
 } from '@/lib/api';
 import { formatTimeOfDay, WEEKDAY_LABELS } from '@/lib/dates';
+import { syncDoseNotifications } from '@/lib/doseNotifications';
 import { isUsableSchedule } from '@/lib/doses';
 import { toMealClock } from '@/lib/mealTimes';
 import { trackAccountEvent, type PilotOperation } from '@/lib/pilot';
@@ -21,6 +22,7 @@ import {
   type InteractionPair,
   type MealClock,
   type Medication,
+  type MedicationCategory,
   type ReferenceItem,
   type TimingGuidance,
 } from '@/types';
@@ -54,6 +56,8 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
   const [loadError, setLoadError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
+  const [productCategory, setProductCategory] = useState<MedicationCategory>('supplement');
+  const [productName, setProductName] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
   const onFailure = useCallback((operation: PilotOperation) => {
@@ -84,6 +88,11 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (!data?.medications.some((item) => item.medication_schedules.some(isUsableSchedule))) return;
+    void syncDoseNotifications().catch((error) => console.warn('Could not update dose notifications', error));
+  }, [data?.medications]);
 
   const refreshCabinet = useCallback(async () => {
     const medications = await fetchMedications();
@@ -146,7 +155,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
         )
       ) : data.meals && (
         <div className="mt-8">
-          <MedicationSearch {...data} meals={data.meals} onAdded={refreshCabinet} onFailure={onFailure} />
+          <MedicationSearch onReview={(name, category) => { setProductCategory(category); setProductName(name); setFormOpen(true); }} {...data} meals={data.meals} onAdded={refreshCabinet} onFailure={onFailure} />
         </div>
       )}
 
@@ -159,7 +168,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
             </p>
           </div>
           {!isPilot && (
-            <button type="button" onClick={() => setFormOpen(true)} className="btn-secondary">
+            <button type="button" onClick={() => { setProductName(null); setFormOpen(true); }} className="btn-secondary">
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add Medications
             </button>
@@ -189,7 +198,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
       {formOpen && (
         <MedicationFormModal
           medication={null}
-          prefill={null}
+          prefill={productName ? { id: 'lookup', name: productName, category: productCategory, common_use: '', typical_form: '', notes: null } : null}
           onClose={() => setFormOpen(false)}
           onSave={async (input, schedules) => {
             await saveMedication(input, schedules, null);

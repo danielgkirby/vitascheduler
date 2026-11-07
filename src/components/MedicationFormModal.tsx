@@ -1,3 +1,4 @@
+import ProductNameSuggestions from '@/components/ProductNameSuggestions';
 import { createEmptySchedule } from '@/lib/doses';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Barcode, Loader2, Sparkles, Trash2 } from 'lucide-react';
@@ -303,6 +304,7 @@ export default function MedicationFormModal({
               maxLength={120}
               required
             />
+              <ProductNameSuggestions query={name} onChoose={(next, nextCategory) => { setName(next); setCategory(nextCategory); setIdentity(null); setBundle(null); setExplanations([]); setConfirmed(false); }} />
           </div>
 
           <div>

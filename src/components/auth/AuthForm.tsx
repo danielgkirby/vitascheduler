@@ -64,7 +64,7 @@ export default function AuthForm({ mode, visit, onModeChange, initialError = nul
         setNotice(RESET_NEUTRAL_NOTICE);
         setSubmitting(false);
       } else if (isSignup) {
-        const { signedIn } = await signUp({ email: trimmedEmail, password });
+        const { signedIn } = await signUp({ email: trimmedEmail, password }, visit);
         if (!signedIn) {
           setSubmitting(false);
           setPassword('');

@@ -1,6 +1,8 @@
 import { formatTimeOfDay } from '@/lib/dates';
 import type { MealClock, MealKey, MealTimes } from '@/types';
 
+export const NONE_MEAL_VALUE = 'none';
+
 export const MEAL_LABELS: Record<MealKey, string> = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',

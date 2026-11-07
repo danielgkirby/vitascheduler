@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { PilotVisit } from '@/lib/pilot';
 
 export interface Credentials {
   email: string;
@@ -15,6 +16,9 @@ function describeAuthError(message: string): string {
   if (lower.includes('known to be weak') || lower.includes('weak password')) {
     return 'That password is too common or easy to guess. Choose a more unique password with at least 8 characters.';
   }
+  if (lower.includes('email rate limit')) {
+    return 'Confirmation emails are temporarily unavailable. Please try again later.';
+  }
   if (lower.includes('should contain')) {
     return 'Your password needs at least 8 characters, one capital letter, and one symbol.';
   }
@@ -29,8 +33,12 @@ function describeAuthError(message: string): string {
   return 'Something went wrong. Please try again.';
 }
 
-export async function signUp({ email, password }: Credentials): Promise<{ signedIn: boolean }> {
-  const { data, error } = await supabase.auth.signUp({ email, password });
+export async function signUp({ email, password }: Credentials, visit?: PilotVisit): Promise<{ signedIn: boolean }> {
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    ...(visit ? { options: { data: { pilot_visit_id: visit.id } } } : {}),
+  });
   if (error) {
     // Do not reveal whether this email already has an account.
     if (error.message.toLowerCase().includes('already registered')) return { signedIn: false };

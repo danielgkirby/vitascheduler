@@ -1,5 +1,20 @@
 # VitaScheduler gym pilot
 
+## iPhone app with Capacitor
+
+Capacitor packages the existing Vite web app inside an iOS app. The React screens stay in `src/`; `ios/` is the Xcode project. The older, untracked `mobile/` Expo experiment is separate from this setup.
+
+### First run
+
+1. Install Node.js 22 or newer and Xcode 26 or newer. Open Xcode once and complete its first-run setup.
+2. In the repository root, run `npm ci`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` for the Supabase project you intend to test. These are embedded into the web bundle, so use a public anon key and never a service-role key.
+3. Run `npm run build:ios`. This builds the web app into `dist/` and copies that build into `ios/`. Run it again after each web-code change you want to see in the iPhone app.
+4. Run `npm run ios:open`. In Xcode, select an iPhone simulator, then press the Play button. For a physical iPhone, connect and trust the phone, choose it as the run destination, and select your Apple development team under **Signing & Capabilities** before pressing Play.
+
+The initial bundle identifier is `com.grantrooney.vitascheduler` in `capacitor.config.ts` and the Xcode project. Confirm the final identifier before creating the App Store Connect app record or distributing through TestFlight.
+
+The iPhone app schedules local dose notifications for the next seven calendar days. After a person saves a schedule, iOS asks for notification permission. Alerts use a generic preview and can fire while the app is closed or offline. The app refreshes the next 60 alerts when it opens, returns to the foreground, or a dose or schedule changes. If permission is denied, enable notifications for VitaScheduler in iPhone Settings. Browser reminders still use the in-app banner and sound and require the page to stay open. Test sign-in, email confirmation, scanning, billing, and notifications on a real device before distributing a beta; confirmation and checkout links may return to the web app instead of the installed app. TestFlight also requires an Apple Developer account, app signing, and an uploaded iOS build.
+
 ## Prepare the test project
 
 1. Apply the repository migrations to a disposable or staging Supabase project. In its SQL Editor, run this preflight before creating test accounts. Expect four rows and four true checks.
@@ -93,7 +108,7 @@ The reusable implementation is in `supabase/functions/_shared/intelligence/`: `s
 
 The solver preserves confirmed dose/frequency and fixed times, checks weekdays across the week boundary, meal intervals, source-supported separation, unavailable windows, and ingredient duplicates. It prefers three daily periods, can add others, and treats supported preferences as soft. Editing regenerates only the selected item; other schedules stay fixed. Unsatisfied hard rules return visible issues and no proposed times. Missing/rejected/stale guidance is identified as incomplete, never as evidence of safety. The app does not interpret free-text prescriptions: users must enter and confirm their required clocks.
 
-Existing `medications → medication_schedules → dose_logs` ownership is retained. Removing an item uses the existing cascade relationships; regenerating its schedules soft-disables old rows to preserve dose history. Notifications use the existing browser reminder workflow.
+Existing `medications → medication_schedules → dose_logs` ownership is retained. Removing an item uses the existing cascade relationships; regenerating its schedules soft-disables old rows to preserve dose history. The iPhone app schedules local notifications from these schedules and dose logs; the browser keeps its in-app reminder workflow.
 
 ## Sources and extraction
 
@@ -179,4 +194,18 @@ Current bounds: 3 MB/source response, 50,000 public source characters/model requ
 
 Bottle intake is disabled by default. With `VITE_ENABLE_BOTTLE_SCAN=true`, native `BarcodeDetector` is attempted before existing local Tesseract OCR through a `BottleReader` abstraction. OCR extracts identity/strength/form/NDC only, requires user confirmation, and never supplies guidance or frequency. Native barcode coverage and real bottle accuracy remain unverified; UPCs are not assumed to be NDCs. OCR may download worker/language assets, but no paid vision service or image upload was added.
 
-The inherited medication/schedule save spans multiple Data API requests, so a network failure can leave a partial save; refresh and review before retrying. Inventory still changes by one unit per logged dose and does not parse the prescribed amount. Reminders require the browser application and permission. These limitations are not clinical assurances.
+The inherited medication/schedule save spans multiple Data API requests, so a network failure can leave a partial save; refresh and review before retrying. Inventory still changes by one unit per logged dose and does not parse the prescribed amount. iPhone alerts need notification permission and another app visit to refill the seven-day queue; a change made on another device cannot update an offline iPhone until this app opens. The 60-alert cap can shorten coverage for busy routines. Browser reminders require the page to remain open. These limitations are not clinical assurances.
+
+### Product search and barcode lookup
+
+Name suggestions search NIH DSLD and NLM RxTerms after 300 ms with at least three characters. Superseded requests are cancelled. Suggestions identify products; they do not supply dose or schedule instructions. Exact medication labels still require confirmation through the existing official-guidance workflow.
+
+Barcode lookup uses the authenticated `medication-intelligence` function. Deploy the updated function to enable its `barcode` action:
+
+```powershell
+npx supabase functions deploy medication-intelligence --project-ref bhksfgpexygouqonaiib
+```
+
+The function checks NIH DSLD, explicit NDC package numbers, and Open Food Facts before falling back to UPCitemdb's free retail lookup. Retail titles are identity information only. UPCs are never truncated into NDCs. UPCitemdb requires no additional key for this trial endpoint, but has shared daily and per-minute quotas; failures leave manual entry available. Warm-instance and browser caches reduce repeat requests but do not guarantee availability or coverage. No migration is required. Existing function authentication, request limits, and allowed origins also apply to barcode lookup.
+
+To check the fix, type `magn` and pause for suggestions, then scan or enter `756880058302`. Review the returned product before saving. Camera decoding on a physical iPhone/Android device still needs device testing. The retail provider's public lookup matched this UPC during investigation; the deployed authenticated barcode action has not been independently tested after these changes.

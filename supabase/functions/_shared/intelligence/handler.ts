@@ -1,9 +1,11 @@
+import { lookupBarcode } from './productLookup.ts';
 import { z } from 'zod';
 import { IdentitySchema } from './schema.ts';
 import { labelsFor, packageIdentity, type Fetcher } from './sources.ts';
 import { runPipeline, type ExtractionProvider, type IntelligenceStore } from './pipeline.ts';
 
 const RequestSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('barcode'), code: z.string().regex(/^\d{8,14}$/) }).strict(),
   z.object({ action: z.literal('labels'), rxcui: z.string().regex(/^\d{1,12}$/) }).strict(),
   z.object({ action: z.literal('retrieve'), identity: IdentitySchema }).strict(),
   z.object({ action: z.literal('package'), ndc: z.string().regex(/^[\d-]{10,14}$/) }).strict(),
@@ -37,6 +39,7 @@ export function intelligenceHandler(deps: {
       const parsed = RequestSchema.safeParse(JSON.parse(text));
       if (!parsed.success) return reply({ error: 'Invalid identity request.' }, 400);
       const body = parsed.data;
+      if (body.action === 'barcode') return reply({ product: await lookupBarcode(body.code, deps.fetcher) });
       if (body.action === 'labels') return reply({ labels: await labelsFor(body.rxcui, deps.fetcher) });
       if (body.action === 'package') return reply({ items: await packageIdentity(body.ndc, deps.fetcher) });
       if (body.identity.kind === 'manual') return reply({ error: 'Manual entries have no verified official match.' }, 422);
