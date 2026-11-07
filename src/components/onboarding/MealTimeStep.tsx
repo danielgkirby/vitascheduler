@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Loader2, Sunrise, Sun, Moon } from 'lucide-react';
 import { saveMealTimes } from '@/lib/api';
-import { MEAL_LABELS, mealTimeOptions } from '@/lib/mealTimes';
+import { MEAL_LABELS, NONE_MEAL_VALUE, mealTimeOptions } from '@/lib/mealTimes';
 import type { MealKey, MealTimes } from '@/types';
 
 const MEALS: { key: MealKey; icon: typeof Sunrise }[] = [
@@ -14,6 +14,10 @@ interface MealTimeStepProps {
   canSkip: boolean;
   onSaved: () => void;
   onFailure: (operation: 'save_meals' | 'skip_meals') => void;
+}
+
+function toStoredTime(selection: string): string | null {
+  return selection === NONE_MEAL_VALUE ? null : selection;
 }
 
 export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeStepProps) {
@@ -29,9 +33,9 @@ export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeSt
     setSaving(true);
     setErrorMessage(null);
     const times: MealTimes = {
-      breakfast_time: selected.breakfast,
-      lunch_time: selected.lunch,
-      dinner_time: selected.dinner,
+      breakfast_time: toStoredTime(selected.breakfast),
+      lunch_time: toStoredTime(selected.lunch),
+      dinner_time: toStoredTime(selected.dinner),
     };
     try {
       await saveMealTimes(skip ? null : times);
@@ -48,7 +52,8 @@ export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeSt
       <p className="text-sm font-semibold uppercase tracking-wider text-brand-700">Your daily routine</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">When do you eat?</h1>
       <p className="mt-3 text-base text-slate-600">
-        Choose a typical time for each meal. We use these to place your medications around your day.
+        Choose a typical time for each meal. We use these to place your medications around your day. Pick None for any
+        meal you skip.
       </p>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
@@ -71,6 +76,7 @@ export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeSt
                 <option value="" disabled>
                   {MEAL_LABELS[key]}
                 </option>
+                <option value={NONE_MEAL_VALUE}>None</option>
                 {mealTimeOptions(key).map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
