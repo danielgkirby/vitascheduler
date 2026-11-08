@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { KeyRound, Loader2, Mail, RefreshCw, Scale, Sparkles, TriangleAlert, Utensils } from 'lucide-react';
+import { KeyRound, Loader2, Mail, RefreshCw, Ruler, Scale, Sparkles, TriangleAlert, Utensils } from 'lucide-react';
 import AccountRow from '@/components/profile/AccountRow';
 import DeleteAccountDialog from '@/components/profile/DeleteAccountDialog';
+import HeightDialog from '@/components/profile/HeightDialog';
 import EmailDialog from '@/components/profile/EmailDialog';
 import MealTimesDialog from '@/components/profile/MealTimesDialog';
 import PasswordDialog from '@/components/profile/PasswordDialog';
 import WeightDialog from '@/components/profile/WeightDialog';
 import SignOutButton from '@/components/SignOutButton';
 import { useAccountProfile } from '@/hooks/useAccountProfile';
+import { formatHeight } from '@/lib/height';
 import { describeMealTimes } from '@/lib/mealTimes';
 import type { MealTimes } from '@/types';
 
-type OpenDialog = 'weight' | 'meals' | 'email' | 'password' | 'delete' | null;
+type OpenDialog = 'height' | 'weight' | 'meals' | 'email' | 'password' | 'delete' | null;
 
 interface ProfileViewProps {
   access: { isPremium: boolean; loadState: 'loading' | 'ready' | 'error' };
@@ -23,6 +25,7 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const height = profile?.height_in ?? null;
   const weight = profile?.weight_lbs ?? null;
   const mealTimes: MealTimes = {
     breakfast_time: profile?.breakfast_time ?? null,
@@ -109,6 +112,13 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
             className="animate-fade-up divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
           >
             <AccountRow
+              icon={Ruler}
+              title="Height"
+              value={height !== null ? formatHeight(height) : 'Not set'}
+              actionLabel={height !== null ? 'Change' : 'Add'}
+              onAction={() => setDialog('height')}
+            />
+            <AccountRow
               icon={Scale}
               title="Weight"
               value={weight !== null ? `${weight} lbs` : 'Not set'}
@@ -166,6 +176,13 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
         </>
       )}
 
+      {dialog === 'height' && (
+        <HeightDialog
+          currentHeight={height}
+          onClose={() => setDialog(null)}
+          onSaved={handleSaved}
+        />
+      )}
       {dialog === 'weight' && (
         <WeightDialog
           currentWeight={weight}

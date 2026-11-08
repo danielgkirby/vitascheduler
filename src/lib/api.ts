@@ -204,7 +204,7 @@ export async function fetchProfile(): Promise<Profile | null> {
   const userId = await requireUserId();
   const { data, error } = await supabase
     .from('profiles')
-    .select('user_id, helping_for, onboarding_completed, meal_times_skipped, breakfast_time, lunch_time, dinner_time, wake_time, bedtime, weight_lbs')
+    .select('user_id, helping_for, onboarding_completed, meal_times_skipped, breakfast_time, lunch_time, dinner_time, wake_time, bedtime, weight_lbs, height_in')
     .eq('user_id', userId)
     .maybeSingle();
   assertNoError(error, 'Could not load your profile');
@@ -265,6 +265,15 @@ export async function saveWeight(weightLbs: number): Promise<void> {
     .update({ weight_lbs: weightLbs, updated_at: new Date().toISOString() })
     .eq('user_id', userId);
   assertNoError(error, 'Could not save your weight');
+}
+
+export async function saveHeight(heightIn: number): Promise<void> {
+  const userId = await requireUserId();
+  const { error } = await supabase
+    .from('profiles')
+    .update({ height_in: heightIn, updated_at: new Date().toISOString() })
+    .eq('user_id', userId);
+  assertNoError(error, 'Could not save your height');
 }
 
 export async function completeOnboarding(): Promise<void> {
