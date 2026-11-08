@@ -16,12 +16,18 @@ const SEVERITY_BADGE: Record<InteractionSeverity, string> = {
 };
 
 export default function InteractionSummary({ findings, medicationCount, sourceReview }: InteractionSummaryProps) {
-  if (sourceReview && medicationCount > 0) return <section aria-label="Official interaction review" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-    <h2 className="font-semibold">Official-source interaction and timing review</h2>
-    {sourceReview.issues.map((text, i) => <p role="alert" className="text-rose-800" key={`issue-${i}`}>{text}</p>)}
-    {sourceReview.notices.map((notice, i) => <p key={i}><strong>{notice.kind.replace(/_/g, ' ')}: </strong>{notice.text}{notice.sourceUrl && <a href={notice.sourceUrl} target="_blank" rel="noreferrer" className="ml-1 underline">Source</a>}</p>)}
-    {!sourceReview.notices.length && <p>No complete interaction assessment is available. This does not establish safety.</p>}
-  </section>;
+  if (sourceReview && medicationCount > 0) {
+    const notices = sourceReview.notices.filter((notice) =>
+      notice.kind !== 'no_interaction_found' &&
+      !(notice.kind === 'insufficient_information' && notice.text.endsWith('Times follow your entered directions only.')),
+    );
+    if (!sourceReview.issues.length && !notices.length) return null;
+    return <section aria-label="Official interaction review" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+      <h2 className="font-semibold">Items to review</h2>
+      {sourceReview.issues.map((text, i) => <p role="alert" className="text-rose-800" key={`issue-${i}`}>{text}</p>)}
+      {notices.map((notice, i) => <p key={i}><strong>{notice.kind.replace(/_/g, ' ')}: </strong>{notice.text}{notice.sourceUrl && <a href={notice.sourceUrl} target="_blank" rel="noreferrer" className="ml-1 underline">Source</a>}</p>)}
+    </section>;
+  }
   if (medicationCount < 2) return null;
 
   if (findings.length === 0) {
