@@ -1,7 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import OnboardingLayout from '@/components/onboarding/OnboardingLayout';
-import WhoStep from '@/components/onboarding/WhoStep';
 import MealTimeStep from '@/components/onboarding/MealTimeStep';
 import MedicationsStep from '@/components/onboarding/MedicationsStep';
 import { useOnboardingState } from '@/hooks/useOnboardingState';
@@ -11,7 +10,7 @@ export default function OnboardingGate({ children, userId }: { children: ReactNo
   const { isPilot, stage, errorMessage, setStage, retry } = useOnboardingState(userId);
 
   useEffect(() => {
-    if (stage === 'who' || stage === 'meals' || stage === 'medications') {
+    if (stage === 'meals' || stage === 'medications') {
       trackAccountEvent(userId, { event: 'step_view', step: stage === 'medications' ? 'routine' : stage });
     }
   }, [stage, userId]);
@@ -51,17 +50,9 @@ export default function OnboardingGate({ children, userId }: { children: ReactNo
     );
   }
 
-  if (stage === 'who') {
-    return (
-      <OnboardingLayout step={2}>
-        <WhoStep onSaved={() => setStage('meals')} onFailure={() => onFailure('save_who')} />
-      </OnboardingLayout>
-    );
-  }
-
   if (stage === 'meals') {
     return (
-      <OnboardingLayout step={3} onBack={() => setStage('who')}>
+      <OnboardingLayout step={2}>
         <MealTimeStep canSkip={isPilot} onSaved={() => setStage('medications')} onFailure={onFailure} />
       </OnboardingLayout>
     );
@@ -69,7 +60,7 @@ export default function OnboardingGate({ children, userId }: { children: ReactNo
 
   if (stage === 'medications') {
     return (
-      <OnboardingLayout step={4} isPilot={isPilot} onBack={() => setStage('meals')}>
+      <OnboardingLayout step={3} isPilot={isPilot} onBack={() => setStage('meals')}>
         <MedicationsStep isPilot={isPilot} userId={userId} onFinish={openToday} />
       </OnboardingLayout>
     );

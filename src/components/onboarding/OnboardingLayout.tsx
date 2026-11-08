@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 
-const STEPS = ['Account', 'Who you are helping', 'Meal times', 'Your medications'];
+const STEPS = ['Account', 'Meal times', 'Your medications'];
 
 export default function OnboardingLayout({ step, children, isPilot = false, onBack }: { step: number; children: ReactNode; isPilot?: boolean; onBack?: () => void }) {
   return (
@@ -36,7 +36,7 @@ export default function OnboardingLayout({ step, children, isPilot = false, onBa
                     }`}
                   >
                     {done && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />}
-                    <span className="truncate">{isPilot && number === 4 ? 'Your routine' : label}</span>
+                    <span className="truncate">{isPilot && number === 3 ? 'Your routine' : label}</span>
                   </p>
                 </li>
               );

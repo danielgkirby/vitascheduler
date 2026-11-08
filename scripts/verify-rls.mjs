@@ -51,9 +51,9 @@ async function main() {
         ['medications',f.id,{user_id:foreign.user}],['medication_schedules',f.schedule,{medication_id:foreign.fixture.id}],
         ['dose_logs',f.log,{schedule_id:foreign.fixture.schedule,log_date:'2000-01-03'}],
       ]) assert.equal((await owner.db.from(table).update(patch).eq('id',id)).error?.code,'42501',`Ownership reassignment ${table}`);
-      const profile = checked(await owner.db.from('profiles').select('user_id,helping_for').eq('user_id',owner.user).single(), 'Own profile');
+      const profile = checked(await owner.db.from('profiles').select('user_id,onboarding_completed').eq('user_id',owner.user).single(), 'Own profile');
       hidden(await foreign.db.from('profiles').select('user_id').eq('user_id',owner.user), 'Foreign profile read');
-      hidden(await foreign.db.from('profiles').update({helping_for:profile.helping_for}).eq('user_id',owner.user).select('user_id'), 'Foreign profile update');
+      hidden(await foreign.db.from('profiles').update({onboarding_completed:profile.onboarding_completed}).eq('user_id',owner.user).select('user_id'), 'Foreign profile update');
       hidden(await client().from('profiles').select('user_id').eq('user_id',owner.user), 'Anonymous profile read');
     }
     console.log('PASS: clinical CRUD, owner transfers, profiles, and anonymous isolation in both account directions.');

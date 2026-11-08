@@ -107,8 +107,6 @@ export interface MedicationGuidance {
   interactions: InteractionFinding[];
 }
 
-export type HelpingFor = 'self' | 'someone_else';
-
 export type MealKey = 'breakfast' | 'lunch' | 'dinner';
 
 export interface MealTimes {
@@ -127,7 +125,6 @@ export interface SleepTimes {
 
 export interface Profile extends MealTimes, SleepTimes {
   user_id: string;
-  helping_for: HelpingFor;
   onboarding_completed: boolean;
   meal_times_skipped: boolean;
   weight_lbs: number | null;
