@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
@@ -19,6 +19,24 @@ export default function Modal({
   footer,
   maxWidthClass = 'max-w-xl',
 }: ModalProps) {
+  const [viewport, setViewport] = useState(() => {
+    const visible = window.visualViewport;
+    return visible ? { top: visible.offsetTop, left: visible.offsetLeft, width: visible.width, height: visible.height } : undefined;
+  });
+
+  useEffect(() => {
+    const visible = window.visualViewport;
+    if (!visible) return;
+    const update = () => setViewport({ top: visible.offsetTop, left: visible.offsetLeft, width: visible.width, height: visible.height });
+    visible.addEventListener('resize', update);
+    visible.addEventListener('scroll', update);
+    update();
+    return () => {
+      visible.removeEventListener('resize', update);
+      visible.removeEventListener('scroll', update);
+    };
+  }, []);
+
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -35,7 +53,10 @@ export default function Modal({
   // Animated ancestors retain a transform, which would otherwise make this
   // fixed overlay position itself relative to the page section, not the viewport.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-2 sm:p-4"
+      style={viewport ? { ...viewport, right: 'auto', bottom: 'auto' } : undefined}
+    >
       <button
         type="button"
         aria-label="Close dialog"
@@ -46,7 +67,7 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className={`animate-sheet-up relative flex max-h-[92dvh] min-h-0 w-full ${maxWidthClass} flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl`}
+        className={`animate-sheet-up relative flex max-h-full min-h-0 w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl bg-white shadow-2xl`}
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
           <div>
