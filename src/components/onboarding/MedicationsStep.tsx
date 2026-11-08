@@ -164,17 +164,13 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
       ) : (
         // Shown even without meal times: placement then uses default times of day.
         <div className="mt-8">
-<<<<<<< HEAD
           <MedicationSearch
             {...data}
             meals={data.meals}
-            onReview={(name, category) => { setProductCategory(category); setProductName(name); setFormOpen(true); }}
+            onReview={(name, category, match) => { setProduct(match ?? null); setProductCategory(category); setProductName(name); setFormOpen(true); }}
             onAdded={refreshCabinet}
             onFailure={onFailure}
           />
-=======
-          <MedicationSearch onReview={(name, category, match) => { setProduct(match ?? null); setProductCategory(category); setProductName(name); setFormOpen(true); }} {...data} meals={data.meals} onAdded={refreshCabinet} onFailure={onFailure} />
->>>>>>> fill-form-fields
         </div>
       )}
 

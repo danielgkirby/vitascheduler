@@ -10,7 +10,7 @@ const compact = () => { const full = fact(quote); const fields = Object.fromEntr
 const completion = (output: unknown, finish_reason = 'stop') => new Response(JSON.stringify({ choices: [{ finish_reason, message: { content: JSON.stringify(output) } }] }));
 describe('compact Groq extraction', () => {
   it('hydrates exact complete source paragraphs before independently validating facts', async () => {
-    let requestBody = ''; 
+    let requestBody = '';
     const provider = groqProvider('synthetic-key', 'openai/gpt-oss-20b', async (_url, init) => { requestBody = String(init?.body); return completion(compact()); });
     const output = await provider.extract(source(quote));
     expect(output).toMatchObject({ facts: [{ text: quote, evidence: { sectionId: 'section-0', quote } }] });
