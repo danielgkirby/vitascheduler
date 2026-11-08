@@ -32,7 +32,7 @@ export default function IdentifyView({ references, medications, onAddToCabinet }
     <div className="space-y-6">
       <header>
         <p className="text-sm font-medium text-brand-700">Reference library</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Identify</h1>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Search</h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500">
           Look up what a vitamin, mineral, or prescription is typically used for, then add it to your cabinet.
         </p>

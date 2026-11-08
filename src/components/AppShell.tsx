@@ -6,7 +6,7 @@ export type TabId = 'today' | 'cabinet' | 'identify' | 'recommendations' | 'plan
 const TABS: { id: Exclude<TabId, 'profile'>; label: string; icon: typeof Pill }[] = [
   { id: 'today', label: 'Today', icon: CalendarCheck },
   { id: 'cabinet', label: 'My Cabinet', icon: Pill },
-  { id: 'identify', label: 'Identify', icon: Search },
+  { id: 'identify', label: 'Search', icon: Search },
   { id: 'recommendations', label: 'Recommendations', icon: Sparkles },
   { id: 'plans', label: 'Plans', icon: CreditCard },
 ];
@@ -14,7 +14,7 @@ const TABS: { id: Exclude<TabId, 'profile'>; label: string; icon: typeof Pill }[
 const MOBILE_TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: 'today', label: 'Home', icon: House },
   { id: 'cabinet', label: 'My Cabinet', icon: Pill },
-  { id: 'identify', label: 'Identify', icon: Search },
+  { id: 'identify', label: 'Search', icon: Search },
   { id: 'recommendations', label: 'Recommendations', icon: Sparkles },
   { id: 'profile', label: 'User Profile', icon: UserRound },
 ];

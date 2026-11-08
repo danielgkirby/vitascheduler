@@ -206,6 +206,24 @@ test.describe('returning user, Today screen', () => {
   });
 });
 
+test.describe('navigation', () => {
+  for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 900 }]] as const) {
+    test(`the Search tab (formerly Identify) opens the reference search (${label})`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport });
+      await useFakeBackend(context, { onboarded: true, meds: [] });
+      const page = await context.newPage();
+      const errors = await openApp(page);
+
+      await expect(page.getByRole('button', { name: 'Identify', exact: true })).toHaveCount(0);
+      await page.getByRole('button', { name: 'Search', exact: true }).first().click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Search' })).toBeVisible();
+      await expect(page.getByRole('searchbox', { name: 'Search the reference library' })).toBeVisible();
+      expect(errors).toEqual([]);
+      await context.close();
+    });
+  }
+});
+
 test.describe('profile', () => {
   test('birthday: rejects over 100 and the future, saves a real one and shows the age', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
