@@ -16,7 +16,8 @@
     "preload:intelligence": "node --experimental-strip-types scripts/preload-intelligence.mts",
     "verify:rls": "node scripts/verify-rls.mjs",
     "test:e2e": "playwright test",
-    "check:browser-secrets": "node scripts/check-browser-secrets.mjs"
+    "check:browser-secrets": "node scripts/check-browser-secrets.mjs",
+    "test:smoke": "playwright test tests/e2e/smoke.spec.ts"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.0",
