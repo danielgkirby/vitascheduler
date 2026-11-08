@@ -166,6 +166,30 @@ test.describe('returning user, Today screen', () => {
     await context.close();
   });
 
+  test('a medication added today: earlier days are empty (not missed) and faded', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const addedToday = new Date(2026, 10, 7, 15, 0).toISOString(); // Saturday 3 PM
+    await useFakeBackend(context, { onboarded: true, meds: [med('m1', 'Vitamin D2', [{ id: 's1', time: '08:00' }], { created_at: addedToday })] });
+    const page = await context.newPage();
+    const errors = await openApp(page);
+
+    // Mon-Fri were before it was added: faded. Saturday (today) and Sunday have a dose: not faded.
+    for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']) {
+      await expect(dayButton(page, day)).toHaveAttribute('title', 'Nothing scheduled this day');
+    }
+    for (const day of ['Saturday', 'Sunday']) await expect(dayButton(page, day)).not.toHaveAttribute('title', /.+/);
+
+    await dayButton(page, 'Monday').click();
+    await expect(page.getByRole('heading', { name: 'Monday, November 2' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Missed' })).toHaveCount(0);
+    await expect(page.getByText('Nothing scheduled this day')).toBeVisible();
+
+    await dayButton(page, 'Saturday').click();
+    await expect(page.getByRole('checkbox', { name: 'Mark Vitamin D2 as taken' })).toBeVisible();
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+
   test('Add to calendar downloads reminders without medication names', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
     await useFakeBackend(context, { onboarded: true, meds: structuredClone(MEDS) });
