@@ -17,7 +17,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 640 
       const {DEFAULT_PREFERENCES} = await import('/supabase/functions/_shared/intelligence/schema.ts');
       function Fixture() {
         const [open, setOpen] = React.useState(false);
-        return React.createElement('main', {style:{paddingTop:300, minHeight:2000}},
+        return React.createElement('main', {style:{paddingTop:1000, minHeight:2500}},
           React.createElement('section', {className:'animate-fade-up', style:{maxWidth:720, margin:'auto'}},
             React.createElement('button', {onClick:()=>setOpen(true)}, 'Open medication form'),
             open && React.createElement(Form, {medication:null, prefill:null,
@@ -32,6 +32,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 640 
       return url.origin === new URL(base).origin ? route.continue() : route.abort();
     });
     await page.goto(`${base}/__modal-layout`);
+    await page.evaluate(() => window.scrollTo(0, 800));
     await page.getByRole('button', { name: 'Open medication form' }).click();
     const dialog = page.getByRole('dialog', { name: 'Add Medication' });
     await expect(dialog).toBeVisible();
@@ -50,6 +51,24 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 640 
     expect(await scrollBody.evaluate(el => Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop))).toBeLessThan(2);
     await expect(dialog.getByRole('button', { name: 'Add a time', exact: true })).toBeInViewport();
     await expect(save).toBeInViewport({ ratio: 1 });
+    // A keyboard or zoom can shrink/pan the visual viewport without resizing
+    // the layout viewport. Simulate those browser events while the form is open.
+    const visibleHeight = Math.floor(viewport.height * 0.65);
+    await page.evaluate(height => {
+      const visible = window.visualViewport!;
+      Object.defineProperty(visible, 'height', { configurable: true, value: height });
+      Object.defineProperty(visible, 'offsetTop', { configurable: true, value: 24 });
+      visible.dispatchEvent(new Event('resize'));
+      visible.dispatchEvent(new Event('scroll'));
+    }, visibleHeight);
+    await expect.poll(async () => {
+      const bounds = await dialog.boundingBox();
+      return bounds!.y >= 24 && bounds!.y + bounds!.height <= visibleHeight + 24;
+    }).toBe(true);
+    const saveBounds = await save.boundingBox();
+    expect(saveBounds!.y + saveBounds!.height).toBeLessThanOrEqual(visibleHeight + 24);
+    await scrollBody.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(dialog.getByRole('button', { name: 'Add a time', exact: true })).toBeInViewport();
     // Clicking the visible footer submits even when the form starts offscreen.
     await save.click();
     await expect(page.locator('#med-name')).toBeFocused();
