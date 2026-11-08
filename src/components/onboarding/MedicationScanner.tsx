@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Camera, Loader2, Plus, Search, X } from 'lucide-react';
 import ScanCamera from '@/components/onboarding/ScanCamera';
 import { interpretLabel, readLabelText, type LabelDetails, type LabelReading } from '@/lib/medicationScan';
+import { CATEGORY_CHIP_CLASSES } from '@/lib/categoryStyles';
 import { CATEGORY_LABELS, type ReferenceItem } from '@/types';
 
 type Phase =
@@ -137,7 +138,9 @@ function ReviewCard({ reading, onAdd, onSearchText, onRetake }: ReviewCardProps)
     <div className="animate-fade-up rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <p className="text-sm font-medium text-brand-700">We found</p>
       <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{reference.name}</p>
-      <p className="mt-1 text-sm text-slate-500">{CATEGORY_LABELS[reference.category]}</p>
+      <span className={`mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${CATEGORY_CHIP_CLASSES[reference.category]}`}>
+        {CATEGORY_LABELS[reference.category]}
+      </span>
 
       <dl className="mt-5 space-y-3 text-sm">
         <div className="flex justify-between gap-4 border-b border-slate-100 pb-3">
