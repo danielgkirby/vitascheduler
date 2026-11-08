@@ -13,16 +13,14 @@ import {
   saveMedication,
 } from '@/lib/api';
 import { formatTimeOfDay, WEEKDAY_LABELS } from '@/lib/dates';
-import { syncDoseNotifications } from '@/lib/doseNotifications';
 import { isUsableSchedule } from '@/lib/doses';
-import { mealStepDone, toMealClock } from '@/lib/mealTimes';
+import { toMealClock } from '@/lib/mealTimes';
 import { trackAccountEvent, type PilotOperation } from '@/lib/pilot';
 import {
   CATEGORY_LABELS,
   type InteractionPair,
   type MealClock,
   type Medication,
-  type MedicationCategory,
   type ReferenceItem,
   type TimingGuidance,
 } from '@/types';
@@ -56,8 +54,6 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
   const [loadError, setLoadError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
-  const [productCategory, setProductCategory] = useState<MedicationCategory>('supplement');
-  const [productName, setProductName] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
   const onFailure = useCallback((operation: PilotOperation) => {
@@ -75,7 +71,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
         fetchProfile(),
       ]);
       const meals = profile ? toMealClock(profile) : null;
-      if (!profile || !mealStepDone(profile)) {
+      if (!profile || (!meals && !profile.meal_times_skipped)) {
         throw new Error('Set your meal times before adding medications.');
       }
       setData({ references, timing, pairs, medications, meals });
@@ -88,11 +84,6 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
   useEffect(() => {
     loadAll();
   }, [loadAll]);
-
-  useEffect(() => {
-    if (!data?.medications.some((item) => item.medication_schedules.some(isUsableSchedule))) return;
-    void syncDoseNotifications().catch((error) => console.warn('Could not update dose notifications', error));
-  }, [data?.medications]);
 
   const refreshCabinet = useCallback(async () => {
     const medications = await fetchMedications();
@@ -153,10 +144,9 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
             <SupplementForm {...data} onAdded={refreshCabinet} onFailure={onFailure} />
           </div>
         )
-      ) : (
-        // Shown even without meal times: placement then uses default times of day.
+      ) : data.meals && (
         <div className="mt-8">
-          <MedicationSearch onReview={(name, category) => { setProductCategory(category); setProductName(name); setFormOpen(true); }} {...data} meals={data.meals} onAdded={refreshCabinet} onFailure={onFailure} />
+          <MedicationSearch {...data} meals={data.meals} onAdded={refreshCabinet} onFailure={onFailure} />
         </div>
       )}
 
@@ -168,18 +158,18 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
               {data.medications.length} {data.medications.length === 1 ? 'item' : 'items'}
             </p>
           </div>
-          {!isPilot && (
-            <button type="button" onClick={() => { setProductName(null); setFormOpen(true); }} className="btn-secondary">
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Medications
-            </button>
-          )}
         </div>
 
         {data.medications.length === 0 ? (
-          <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+          <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
             <Pill className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
             <p className="mt-3 text-sm text-slate-500">Nothing added yet. Search above to add your first item.</p>
+            {!isPilot && (
+              <button type="button" onClick={() => setFormOpen(true)} className="btn-secondary mt-5">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add Medications
+              </button>
+            )}
           </div>
         ) : (
           <ul className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -199,7 +189,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
       {formOpen && (
         <MedicationFormModal
           medication={null}
-          prefill={productName ? { id: 'lookup', name: productName, category: productCategory, common_use: '', typical_form: '', notes: null } : null}
+          prefill={null}
           onClose={() => setFormOpen(false)}
           onSave={async (input, schedules) => {
             await saveMedication(input, schedules, null);

@@ -47,7 +47,7 @@ export default function CabinetView({ medications, references, guidance, finding
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-2">
         <div>
           <p className="text-sm font-medium text-brand-700">Your collection</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">My Cabinet</h1>
@@ -55,10 +55,6 @@ export default function CabinetView({ medications, references, guidance, finding
             {medications.length} {medications.length === 1 ? 'item' : 'items'} tracked
           </p>
         </div>
-        <button type="button" onClick={onAdd} className="btn-primary self-start sm:self-auto">
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add medication
-        </button>
       </header>
 
       <InteractionSummary findings={findings} medicationCount={medications.length} />
