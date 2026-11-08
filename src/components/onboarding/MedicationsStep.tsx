@@ -176,6 +176,12 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
               {data.medications.length} {data.medications.length === 1 ? 'item' : 'items'}
             </p>
           </div>
+          {!isPilot && data.medications.length > 0 && (
+            <button type="button" onClick={() => { setProductName(null); setFormOpen(true); }} className="btn-secondary">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add Medications
+            </button>
+          )}
         </div>
 
         {data.medications.length === 0 ? (
