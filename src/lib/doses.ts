@@ -25,6 +25,13 @@ function resolveDoseState(
   return minutesOfDay(time) <= nowMinutes ? 'due' : 'upcoming';
 }
 
+/** The local day a schedule started: when the schedule (or its medication) was added. */
+function startDayKey(schedule: MedicationSchedule, medication: Medication): string {
+  const added = schedule.created_at ?? medication.created_at;
+  const date = added ? new Date(added) : null;
+  return date && !Number.isNaN(date.getTime()) ? localDateString(date) : '0000-00-00';
+}
+
 export function buildDailyDoses(
   medications: Medication[],
   logs: DoseLog[],
@@ -43,7 +50,10 @@ export function buildDailyDoses(
   for (const medication of medications) {
     for (const schedule of medication.medication_schedules) {
       const log = logsBySchedule.get(schedule.id) ?? null;
-      const isScheduled = schedule.is_active && schedule.days_of_week.includes(weekday);
+      const isScheduled = schedule.is_active && schedule.days_of_week.includes(weekday)
+        // Before the medication was added there was nothing to take, so don't show (or count)
+        // those days as missed. A dose that was actually logged still shows.
+        && dayKey >= startDayKey(schedule, medication);
       if (!isScheduled && !log) continue;
 
       doses.push({
