@@ -1,6 +1,7 @@
 import GuidanceNotes from '@/components/GuidanceNotes';
 import { CATEGORY_LABELS, type MedicationGuidance } from '@/types';
 import { formatTimeOfDay } from '@/lib/dates';
+import { CATEGORY_DOT_CLASSES } from '@/lib/categoryStyles';
 import type { WeekDay, WeekDose, WeekDoseState } from '@/lib/week';
 
 const STATE_STYLES: Record<WeekDoseState, { label: string; className: string }> = {
@@ -9,7 +10,7 @@ const STATE_STYLES: Record<WeekDoseState, { label: string; className: string }> 
   postponed: { label: 'Postponed', className: 'bg-teal-50 text-teal-700 ring-teal-200' },
   missed: { label: 'Missed', className: 'bg-rose-50 text-rose-700 ring-rose-200' },
   due: { label: 'Due', className: 'bg-amber-50 text-amber-800 ring-amber-200' },
-  upcoming: { label: 'Upcoming', className: 'bg-sky-50 text-sky-700 ring-sky-200' },
+  upcoming: { label: 'Upcoming', className: 'bg-cyan-50 text-cyan-800 ring-cyan-200' },
 };
 
 function DoseLine({ dose, guidance }: { dose: WeekDose; guidance: MedicationGuidance | undefined }) {
@@ -18,7 +19,8 @@ function DoseLine({ dose, guidance }: { dose: WeekDose; guidance: MedicationGuid
     <li className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-2 ring-1 ring-inset ring-slate-200">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-slate-900">{dose.medication.name}</p>
-        <p className="text-xs text-slate-500">
+        <p className="flex items-center gap-1.5 text-xs text-slate-500">
+          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${CATEGORY_DOT_CLASSES[dose.medication.category]}`} aria-hidden="true" />
           {formatTimeOfDay(dose.time)} · {CATEGORY_LABELS[dose.medication.category]}
         </p>
         <GuidanceNotes medicationId={dose.medication.id} guidance={guidance} />
