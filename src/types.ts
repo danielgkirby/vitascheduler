@@ -132,6 +132,8 @@ export interface Profile extends MealTimes, SleepTimes {
   meal_times_skipped: boolean;
   weight_lbs: number | null;
   height_in: number | null;
+  /** Birthday as "YYYY-MM-DD" (the app shows age from it). */
+  birth_date: string | null;
 }
 
 export type BillingInterval = 'month' | 'year';

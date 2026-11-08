@@ -204,7 +204,7 @@ export async function fetchProfile(): Promise<Profile | null> {
   const userId = await requireUserId();
   const { data, error } = await supabase
     .from('profiles')
-    .select('user_id, helping_for, onboarding_completed, meal_times_skipped, breakfast_time, lunch_time, dinner_time, wake_time, bedtime, weight_lbs, height_in')
+    .select('user_id, helping_for, onboarding_completed, meal_times_skipped, breakfast_time, lunch_time, dinner_time, wake_time, bedtime, weight_lbs, height_in, birth_date')
     .eq('user_id', userId)
     .maybeSingle();
   assertNoError(error, 'Could not load your profile');
@@ -274,6 +274,19 @@ export async function saveHeight(heightIn: number): Promise<void> {
     .update({ height_in: heightIn, updated_at: new Date().toISOString() })
     .eq('user_id', userId);
   assertNoError(error, 'Could not save your height');
+}
+
+/** Saves the birthday ("YYYY-MM-DD"), or removes it with null. */
+export async function saveBirthDate(birthDate: string | null): Promise<void> {
+  const userId = await requireUserId();
+  const { error } = await supabase
+    .from('profiles')
+    .update({ birth_date: birthDate, updated_at: new Date().toISOString() })
+    .eq('user_id', userId);
+  if (error?.message?.includes('BIRTH_DATE_OUT_OF_RANGE')) {
+    throw new Error("That birthday isn't allowed. It can't be in the future, and ages go up to 100.");
+  }
+  assertNoError(error, 'Could not save your birthday');
 }
 
 export async function completeOnboarding(): Promise<void> {
