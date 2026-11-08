@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { KeyRound, Loader2, Mail, RefreshCw, Ruler, Scale, Sparkles, TriangleAlert, Utensils } from 'lucide-react';
+import { Cake, KeyRound, Loader2, Mail, RefreshCw, Ruler, Scale, Sparkles, TriangleAlert, Utensils } from 'lucide-react';
 import AccountRow from '@/components/profile/AccountRow';
+import BirthdayDialog from '@/components/profile/BirthdayDialog';
 import DeleteAccountDialog from '@/components/profile/DeleteAccountDialog';
 import HeightDialog from '@/components/profile/HeightDialog';
 import EmailDialog from '@/components/profile/EmailDialog';
@@ -9,11 +10,12 @@ import PasswordDialog from '@/components/profile/PasswordDialog';
 import WeightDialog from '@/components/profile/WeightDialog';
 import SignOutButton from '@/components/SignOutButton';
 import { useAccountProfile } from '@/hooks/useAccountProfile';
+import { describeBirthday } from '@/lib/birthday';
 import { formatHeight } from '@/lib/height';
 import { describeMealTimes } from '@/lib/mealTimes';
 import type { MealTimes } from '@/types';
 
-type OpenDialog = 'height' | 'weight' | 'meals' | 'email' | 'password' | 'delete' | null;
+type OpenDialog = 'birthday' | 'height' | 'weight' | 'meals' | 'email' | 'password' | 'delete' | null;
 
 interface ProfileViewProps {
   access: { isPremium: boolean; loadState: 'loading' | 'ready' | 'error' };
@@ -25,6 +27,7 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const birthDate = profile?.birth_date ?? null;
   const height = profile?.height_in ?? null;
   const weight = profile?.weight_lbs ?? null;
   const mealTimes: MealTimes = {
@@ -112,6 +115,13 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
             className="animate-fade-up divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
           >
             <AccountRow
+              icon={Cake}
+              title="Birthday"
+              value={birthDate ? describeBirthday(birthDate, new Date()) : 'Not set'}
+              actionLabel={birthDate ? 'Change' : 'Add'}
+              onAction={() => setDialog('birthday')}
+            />
+            <AccountRow
               icon={Ruler}
               title="Height"
               value={height !== null ? formatHeight(height) : 'Not set'}
@@ -176,6 +186,13 @@ export default function ProfileView({ access, onUpgrade }: ProfileViewProps) {
         </>
       )}
 
+      {dialog === 'birthday' && (
+        <BirthdayDialog
+          currentBirthDate={birthDate}
+          onClose={() => setDialog(null)}
+          onSaved={handleSaved}
+        />
+      )}
       {dialog === 'height' && (
         <HeightDialog
           currentHeight={height}

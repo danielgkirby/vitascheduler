@@ -51,7 +51,7 @@ async function useFakeBackend(context: BrowserContext, { onboarded, meds }: { on
     profile: {
       user_id: USER_ID, helping_for: onboarded ? 'self' : null, onboarding_completed: onboarded,
       breakfast_time: onboarded ? '07:30' : null, lunch_time: onboarded ? '12:00' : null, dinner_time: onboarded ? '18:30' : null,
-      meal_times_skipped: false, schedule_preferences: null, weight_lbs: null, height_in: null, wake_time: null, bedtime: null,
+      meal_times_skipped: false, schedule_preferences: null, weight_lbs: null, height_in: null, birth_date: null, wake_time: null, bedtime: null,
     },
     meds, logs: [], unexpected: [],
   };
@@ -202,6 +202,40 @@ test.describe('returning user, Today screen', () => {
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(3);
     expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR');
     expect(ics).not.toMatch(/Vitamin D|Iron|Magnesium/);
+    await context.close();
+  });
+});
+
+test.describe('profile', () => {
+  test('birthday: rejects over 100 and the future, saves a real one and shows the age', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const state = await useFakeBackend(context, { onboarded: true, meds: [] });
+    const page = await context.newPage();
+    const errors = await openApp(page);
+
+    await page.getByRole('button', { name: 'User Profile' }).click();
+    await page.getByRole('button', { name: 'Add' }).first().click(); // Birthday is the first row
+    const dialog = page.getByRole('dialog', { name: 'Birthday' });
+    await expect(dialog).toBeVisible();
+    const input = dialog.getByLabel('Birthday');
+    await expect(input).toHaveAttribute('max', '2026-11-07');
+    await expect(input).toHaveAttribute('min', '1925-11-08');
+
+    await input.fill('1920-05-01'); // 106 years old
+    await dialog.getByRole('button', { name: 'Save birthday' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText(/up to 100/);
+
+    await input.fill('2027-01-01');
+    await dialog.getByRole('button', { name: 'Save birthday' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText(/future/);
+    expect(state.profile.birth_date).toBeNull(); // nothing saved yet
+
+    await input.fill('2004-03-15');
+    await expect(dialog.getByText("You're 22 years old.")).toBeVisible();
+    await dialog.getByRole('button', { name: 'Save birthday' }).click();
+    await expect(page.getByText('22 years old · Mar 15, 2004')).toBeVisible();
+    expect(state.profile.birth_date).toBe('2004-03-15');
+    expect(errors).toEqual([]);
     await context.close();
   });
 });
