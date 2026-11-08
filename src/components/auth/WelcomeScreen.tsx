@@ -81,6 +81,16 @@ export default function WelcomeScreen() {
                   I already have an account
                 </button>
               </div>
+              <p className="mt-6 text-center text-sm text-slate-500">
+                Forgot your password?{' '}
+                <button
+                  type="button"
+                  onClick={() => setView('reset')}
+                  className="font-semibold text-brand-700 transition-colors hover:text-brand-800"
+                >
+                  Reset it here
+                </button>
+              </p>
             </div>
           ) : (
             <div>
