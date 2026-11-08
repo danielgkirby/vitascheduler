@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
-import { Loader2, Sunrise, Sun, Moon } from 'lucide-react';
+import { ArrowLeft, Loader2, Sunrise, Sun, Moon } from 'lucide-react';
 import { saveMealTimes } from '@/lib/api';
-import { MEAL_LABELS, NONE_MEAL_VALUE, mealTimeOptions } from '@/lib/mealTimes';
+import { MEAL_LABELS, NONE_MEAL_VALUE, mealSelections, mealTimeOptions } from '@/lib/mealTimes';
 import type { MealKey, MealTimes } from '@/types';
 
 const MEALS: { key: MealKey; icon: typeof Sunrise }[] = [
@@ -12,7 +12,9 @@ const MEALS: { key: MealKey; icon: typeof Sunrise }[] = [
 
 interface MealTimeStepProps {
   canSkip: boolean;
-  onSaved: () => void;
+  savedTimes: MealTimes | null;
+  onBack: () => void;
+  onSaved: (times: MealTimes | null) => void;
   onFailure: (operation: 'save_meals' | 'skip_meals') => void;
 }
 
@@ -20,8 +22,8 @@ function toStoredTime(selection: string): string | null {
   return selection === NONE_MEAL_VALUE ? null : selection;
 }
 
-export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeStepProps) {
-  const [selected, setSelected] = useState<Record<MealKey, string>>({ breakfast: '', lunch: '', dinner: '' });
+export default function MealTimeStep({ canSkip, savedTimes, onBack, onSaved, onFailure }: MealTimeStepProps) {
+  const [selected, setSelected] = useState<Record<MealKey, string>>(() => mealSelections(savedTimes));
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const idPrefix = useId();
@@ -39,7 +41,7 @@ export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeSt
     };
     try {
       await saveMealTimes(skip ? null : times);
-      onSaved();
+      onSaved(skip ? null : times);
     } catch (err) {
       onFailure(skip ? 'skip_meals' : 'save_meals');
       setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
@@ -92,26 +94,32 @@ export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeSt
         </p>
       )}
 
-      <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        {canSkip && (
+      <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <button type="button" onClick={onBack} disabled={saving} className="btn-secondary justify-center">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back
+        </button>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          {canSkip && (
+            <button
+              type="button"
+              onClick={() => handleContinue(true)}
+              disabled={saving}
+              className="btn-secondary justify-center"
+            >
+              Skip meal times
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => handleContinue(true)}
-            disabled={saving}
-            className="btn-secondary justify-center"
+            onClick={() => handleContinue(false)}
+            disabled={!complete || saving}
+            className="btn-primary justify-center disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Skip meal times
+            {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            Continue
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => handleContinue(false)}
-          disabled={!complete || saving}
-          className="btn-primary justify-center disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-          Continue
-        </button>
+        </div>
       </div>
     </section>
   );

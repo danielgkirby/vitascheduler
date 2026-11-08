@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 
-const STEPS = ['Account', 'Meal times', 'Your medications'];
+const STEPS = ['Account', 'Meal Times', 'Your Medications'];
 
-export default function OnboardingLayout({ step, children, isPilot = false, onBack }: { step: number; children: ReactNode; isPilot?: boolean; onBack?: () => void }) {
+export default function OnboardingLayout({ step, children, isPilot = false }: { step: number; children: ReactNode; isPilot?: boolean }) {
   return (
     <div className="min-h-screen bg-gradient-to-b from-brand-50/60 via-slate-50 to-slate-50 text-slate-900">
       <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur">
@@ -36,7 +36,7 @@ export default function OnboardingLayout({ step, children, isPilot = false, onBa
                     }`}
                   >
                     {done && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />}
-                    <span className="truncate">{isPilot && number === 3 ? 'Your routine' : label}</span>
+                    <span className="truncate">{isPilot && number === 3 ? 'Your Routine' : label}</span>
                   </p>
                 </li>
               );
@@ -45,12 +45,6 @@ export default function OnboardingLayout({ step, children, isPilot = false, onBa
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        {onBack && (
-          <button type="button" onClick={onBack} className="btn-secondary mb-6">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back
-          </button>
-        )}
         {children}
       </main>
     </div>
