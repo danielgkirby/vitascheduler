@@ -32,13 +32,19 @@ export default function AppShell({ activeTab, onTabChange, children }: AppShellP
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-6 px-4 sm:h-24 sm:px-6">
-          <div className="flex min-w-0 items-center">
+          <button
+            type="button"
+            onClick={() => onTabChange('today')}
+            aria-label="VitaScheduler, go to Home"
+            title="Home"
+            className="flex min-w-0 items-center rounded-lg transition-opacity duration-200 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+          >
             <img
               src="/vitascheduler-logo.png"
-              alt="VitaScheduler logo"
+              alt=""
               className="h-12 w-auto max-w-full object-contain sm:h-16"
             />
-          </div>
+          </button>
 
           <nav className="hidden md:flex md:items-center md:gap-1" aria-label="Main">
             {TABS.map((tab) => {
