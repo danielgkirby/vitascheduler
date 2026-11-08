@@ -309,3 +309,37 @@ describe('day buttons on the Daily Schedule (Monday to Sunday)', () => {
     }
   });
 });
+
+describe('days before a medication was added', () => {
+  // Added on Saturday 7 Nov 2026 at 3 PM local time; it is now Saturday 5 PM.
+  const now = new Date(2026, 10, 7, 17, 0);
+  const added = new Date(2026, 10, 7, 15, 0).toISOString();
+  const vitamin = med('Vitamin D2', [{ id: 'd2', time: '08:00' }], { created_at: added });
+
+  it('shows nothing (not "missed") on days before it was added', () => {
+    expect(buildDailyDoses([vitamin], [], new Date(2026, 10, 2), now)).toEqual([]); // Monday
+    expect(buildDailyDoses([vitamin], [], new Date(2026, 10, 6), now)).toEqual([]); // yesterday
+  });
+
+  it('shows it from the day it was added onward', () => {
+    expect(buildDailyDoses([vitamin], [], now, now).map((d) => d.state)).toEqual(['due']);
+    expect(buildDailyDoses([vitamin], [], new Date(2026, 10, 8), now).map((d) => d.state)).toEqual(['upcoming']);
+  });
+
+  it('uses when the schedule itself was added, if a time was added later', () => {
+    const later = med('Iron', [{ id: 'fe', time: '08:00' }], { created_at: '2026-10-01T12:00:00Z' });
+    later.medication_schedules[0].created_at = added;
+    expect(buildDailyDoses([later], [], new Date(2026, 10, 5), now)).toEqual([]);
+  });
+
+  it('still shows a dose that was actually logged before that day', () => {
+    const logs = [log('d2', '2026-11-05', 'taken')];
+    expect(buildDailyDoses([vitamin], logs, new Date(2026, 10, 5), now).map((d) => d.status)).toEqual(['taken']);
+  });
+
+  it("doesn't drag the week's percentage down with days before it was added", () => {
+    const week = buildWeek(startOfWeek(now), [vitamin], [], now);
+    expect(summarizeWeek(week)).toMatchObject({ missed: 0, percent: 0 }); // only today counts (due, not taken)
+    expect(week.filter((d) => d.doses.length > 0).map((d) => d.dateKey)).toEqual(['2026-11-07']);
+  });
+});

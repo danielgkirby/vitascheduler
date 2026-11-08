@@ -132,13 +132,17 @@ export default function TodayView({
         <div role="group" aria-label="Choose a day" className="flex flex-wrap items-center gap-1.5">
           {weekDays.map((day) => {
             const active = localDateString(day) === selectedKey;
+            // Faded when nothing is scheduled that day (still clickable).
+            const empty = buildDailyDoses(medications, [], day, now).length === 0;
             return (
               <button
                 key={localDateString(day)}
                 type="button"
                 onClick={() => onSelectDay(day)}
                 aria-pressed={active}
-                className={`${active ? 'btn-primary' : 'btn-secondary'} !px-3 !py-2 text-sm`}
+                aria-description={empty ? 'Nothing scheduled' : undefined}
+                title={empty ? 'Nothing scheduled this day' : undefined}
+                className={`${active ? 'btn-primary' : 'btn-secondary'} !px-3 !py-2 text-sm ${empty && !active ? 'opacity-50' : ''}`}
               >
                 {day.toLocaleDateString([], { weekday: 'long' })}
               </button>

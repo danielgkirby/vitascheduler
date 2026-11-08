@@ -34,6 +34,8 @@ export interface MedicationSchedule {
   days_of_week: number[];
   with_food: boolean;
   is_active: boolean;
+  /** When this schedule was added. Doses before this day are not shown (they were never due). */
+  created_at?: string;
 }
 
 export type DoseStatus = 'taken' | 'skipped' | 'postponed';
