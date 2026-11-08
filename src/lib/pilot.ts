@@ -16,11 +16,11 @@ type VisitEvent =
   | { event: 'operation_failed'; operation: 'signup' | 'signin' };
 
 export type PilotOperation =
-  | 'load_profile' | 'save_who' | 'save_meals' | 'skip_meals'
+  | 'load_profile' | 'save_meals' | 'skip_meals'
   | 'load_routine' | 'save_supplement' | 'complete_onboarding' | 'load_today' | 'log_dose';
 
 type AccountEvent =
-  | { event: 'step_view'; step: 'who' | 'meals' | 'routine' | 'today' }
+  | { event: 'step_view'; step: 'meals' | 'routine' | 'today' }
   | { event: 'session_started' }
   | { event: ReminderEvent }
   | { event: 'operation_failed'; operation: PilotOperation };

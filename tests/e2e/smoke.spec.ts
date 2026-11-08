@@ -49,7 +49,7 @@ interface FakeState {
 async function useFakeBackend(context: BrowserContext, { onboarded, meds }: { onboarded: boolean; meds: ReturnType<typeof med>[] }) {
   const state: FakeState = {
     profile: {
-      user_id: USER_ID, helping_for: onboarded ? 'self' : null, onboarding_completed: onboarded,
+      user_id: USER_ID, onboarding_completed: onboarded,
       breakfast_time: onboarded ? '07:30' : null, lunch_time: onboarded ? '12:00' : null, dinner_time: onboarded ? '18:30' : null,
       meal_times_skipped: false, schedule_preferences: null, weight_lbs: null, height_in: null, birth_date: null, wake_time: null, bedtime: null,
     },
@@ -265,7 +265,7 @@ test.describe('new user, onboarding', () => {
     const page = await context.newPage();
     const errors = await openApp(page);
 
-    // The fake profile already exists (who-step answered), so onboarding opens on the meal step.
+    // The fake profile already exists so onboarding opens on the meal step.
     await expect(page.getByRole('heading', { name: 'When do you eat?' })).toBeVisible();
     await page.getByLabel('Breakfast time').selectOption({ label: 'None' });
     await page.getByLabel('Lunch time').selectOption({ index: 3 });

@@ -4,7 +4,6 @@ import type {
   DoseLog,
   DoseStatus,
   HealthGoal,
-  HelpingFor,
   Medication,
   MedicationInput,
   InteractionPair,
@@ -204,22 +203,11 @@ export async function fetchProfile(): Promise<Profile | null> {
   const userId = await requireUserId();
   const { data, error } = await supabase
     .from('profiles')
-    .select('user_id, helping_for, onboarding_completed, meal_times_skipped, breakfast_time, lunch_time, dinner_time, wake_time, bedtime, weight_lbs, height_in, birth_date')
+    .select('user_id, onboarding_completed, meal_times_skipped, breakfast_time, lunch_time, dinner_time, wake_time, bedtime, weight_lbs, height_in, birth_date')
     .eq('user_id', userId)
     .maybeSingle();
   assertNoError(error, 'Could not load your profile');
   return (data as Profile | null) ?? null;
-}
-
-export async function saveHelpingFor(helpingFor: HelpingFor): Promise<void> {
-  const userId = await requireUserId();
-  const { error } = await supabase
-    .from('profiles')
-    .upsert(
-      { user_id: userId, helping_for: helpingFor, updated_at: new Date().toISOString() },
-      { onConflict: 'user_id' },
-    );
-  assertNoError(error, 'Could not save your answer');
 }
 
 export async function saveMealTimes(times: MealTimes | null): Promise<void> {

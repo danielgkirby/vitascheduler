@@ -3,7 +3,7 @@ import { fetchPilotCohort, fetchProfile } from '@/lib/api';
 import { mealStepDone } from '@/lib/mealTimes';
 import { trackAccountEvent } from '@/lib/pilot';
 
-export type OnboardingStage = 'loading' | 'error' | 'who' | 'meals' | 'medications' | 'complete';
+export type OnboardingStage = 'loading' | 'error' | 'meals' | 'medications' | 'complete';
 
 export function useOnboardingState(userId: string) {
   const [isPilot, setIsPilot] = useState(false);
@@ -16,7 +16,7 @@ export function useOnboardingState(userId: string) {
     try {
       const [profile, cohort] = await Promise.all([fetchProfile(), fetchPilotCohort()]);
       setIsPilot(cohort !== null);
-      if (!profile) setStage('who');
+      if (!profile) setStage('meals');
       else if (!profile.onboarding_completed) {
         setStage(mealStepDone(profile) ? 'medications' : 'meals');
       } else setStage('complete');
