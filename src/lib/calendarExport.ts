@@ -20,9 +20,9 @@ interface DoseSlot {
   doses: number;
 }
 
-/** Groups active schedules that share the same time and days into one slot (one alarm). */
+/** Groups active schedules by time and the number of doses due on each weekday. */
 export function collectDoseSlots(medications: Medication[]): DoseSlot[] {
-  const slots = new Map<string, DoseSlot>();
+  const countsByTime = new Map<string, number[]>();
   for (const medication of medications) {
     for (const schedule of medication.medication_schedules) {
       if (!schedule.is_active || schedule.days_of_week.length === 0) continue;
@@ -30,13 +30,24 @@ export function collectDoseSlots(medications: Medication[]): DoseSlot[] {
       if (!/^\d{2}:\d{2}$/.test(time)) continue;
       const days = [...new Set(schedule.days_of_week)].filter((d) => d >= 0 && d <= 6).sort();
       if (days.length === 0) continue;
-      const key = `${time}|${days.join(',')}`;
-      const slot = slots.get(key);
-      if (slot) slot.doses += 1;
-      else slots.set(key, { time, days, doses: 1 });
+      const counts = countsByTime.get(time) ?? [0, 0, 0, 0, 0, 0, 0];
+      for (const day of days) counts[day] += 1;
+      countsByTime.set(time, counts);
     }
   }
-  return [...slots.values()].sort((a, b) => a.time.localeCompare(b.time) || a.days.join().localeCompare(b.days.join()));
+
+  const slots: DoseSlot[] = [];
+  for (const [time, counts] of countsByTime) {
+    const daysByDoseCount = new Map<number, number[]>();
+    counts.forEach((doses, day) => {
+      if (doses === 0) return;
+      const days = daysByDoseCount.get(doses) ?? [];
+      days.push(day);
+      daysByDoseCount.set(doses, days);
+    });
+    for (const [doses, days] of daysByDoseCount) slots.push({ time, days, doses });
+  }
+  return slots.sort((a, b) => a.time.localeCompare(b.time) || a.days.join().localeCompare(b.days.join()));
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
