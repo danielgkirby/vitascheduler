@@ -38,7 +38,7 @@ export default function OnboardingGate({ children, userId }: { children: ReactNo
   if (stage === 'error') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <div className="max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+        <div className="card-surface max-w-sm text-center">
           <p role="alert" className="text-sm text-rose-700">
             {errorMessage ?? 'We could not load your account.'}
           </p>

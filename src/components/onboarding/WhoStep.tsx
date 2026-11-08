@@ -60,7 +60,7 @@ export default function WhoStep({ onSaved, onFailure }: WhoStepProps) {
               role="radio"
               aria-checked={active}
               onClick={() => setSelected(value)}
-              className={`group relative rounded-2xl border-2 bg-white p-6 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+              className={`group relative rounded-2xl border-2 bg-white p-6 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/40 ${
                 active ? 'border-brand-600 shadow-md' : 'border-slate-200'
               }`}
             >
@@ -84,7 +84,7 @@ export default function WhoStep({ onSaved, onFailure }: WhoStepProps) {
       </div>
 
       {errorMessage && (
-        <p role="alert" className="mt-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <p role="alert" className="alert-error mt-6">
           {errorMessage}
         </p>
       )}
