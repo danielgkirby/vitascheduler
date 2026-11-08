@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useCheckoutPolling } from '@/hooks/useCheckoutPolling';
-import { fetchPurchases } from '@/lib/billing';
-import { hasPremiumAccess } from '@/lib/entitlements';
+import { supabase } from '@/lib/supabase';
+
+async function fetchPremiumAccess(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('is_premium');
+  if (error) throw error;
+  return data === true;
+}
 
 type AccessState = 'loading' | 'ready' | 'error';
 
@@ -12,8 +17,7 @@ export function usePremiumAccess() {
   const load = useCallback(async () => {
     setLoadState('loading');
     try {
-      const purchases = await fetchPurchases();
-      setIsPremium(hasPremiumAccess(purchases));
+      setIsPremium(await fetchPremiumAccess());
       setLoadState('ready');
     } catch {
       setLoadState('error');
@@ -22,8 +26,7 @@ export function usePremiumAccess() {
 
   const pollQuietly = useCallback(async () => {
     try {
-      const purchases = await fetchPurchases();
-      setIsPremium(hasPremiumAccess(purchases));
+      setIsPremium(await fetchPremiumAccess());
     } catch {
       // Keep the last known status; the next poll or a manual refresh will retry.
     }
