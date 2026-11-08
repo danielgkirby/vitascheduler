@@ -37,6 +37,22 @@ describe('collectDoseSlots', () => {
   it('skips paused schedules and schedules with no days', () => {
     expect(collectDoseSlots([med('Zinc', [{ time: '08:00', days: EVERY_DAY, active: false }, { time: '09:00', days: [] }])])).toEqual([]);
   });
+
+  it('combines overlapping weekdays into one alert with the right dose count', () => {
+    const medications = [
+      med('Daily', [{ time: '08:00', days: EVERY_DAY }]),
+      med('Weekdays', [{ time: '08:00', days: [1, 2, 3, 4, 5] }]),
+    ];
+    expect(collectDoseSlots(medications)).toEqual([
+      { time: '08:00', days: [0, 6], doses: 1 },
+      { time: '08:00', days: [1, 2, 3, 4, 5], doses: 2 },
+    ]);
+
+    const ics = buildDoseCalendar(medications, NOW, URL)!;
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=SU,SA');
+    expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');
+  });
 });
 
 describe('buildDoseCalendar', () => {
