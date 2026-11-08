@@ -1,5 +1,21 @@
 # VitaScheduler gym pilot
 
+## Disable paywalls for testing and demos
+
+Apply `supabase/migrations/20261108000000_add_paywall_switch.sql` to the app's Supabase database and deploy the frontend changes. The migration starts with paywalls **disabled** for all signed-in users: weekly view, recommendations, and unlimited cabinet items are available. Existing purchases, checkout code, and ownership protections remain intact. Billing pages still show actual purchases.
+
+After applying the migration, use the Supabase SQL Editor to change the switch:
+
+```sql
+-- Open access for testing and demos:
+UPDATE public.app_settings SET paywalls_enabled = false WHERE id = true;
+
+-- Restore normal paid access when ready:
+UPDATE public.app_settings SET paywalls_enabled = true WHERE id = true;
+```
+
+Run only the statement for the mode you want. Refresh the app after changing it. No environment variable or frontend rebuild is needed for subsequent switches. Only database administrators can change this setting; signed-in users can read it. Restoring paywalls preserves existing items, including cabinets above the free limit, but blocks further additions for free accounts at the limit.
+
 ## iPhone app with Capacitor
 
 Capacitor packages the existing Vite web app inside an iOS app. The React screens stay in `src/`; `ios/` is the Xcode project. The older, untracked `mobile/` Expo experiment is separate from this setup.
