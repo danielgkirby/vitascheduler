@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { runPipeline, type ExtractionProvider } from '../supabase/functions/medication-intelligence/_shared/intelligence/pipeline';
-import { intelligenceHandler } from '../supabase/functions/medication-intelligence/_shared/intelligence/handler';
+import { runPipeline, type ExtractionProvider } from '../supabase/functions/_shared/intelligence/pipeline';
+import { intelligenceHandler } from '../supabase/functions/_shared/intelligence/handler';
 import { fact, identity, MemoryStore, sourceFetcher, syntheticXml } from './fixtures';
-import type { OfficialSource } from '../supabase/functions/medication-intelligence/_shared/intelligence/schema';
+import type { OfficialSource } from '../supabase/functions/_shared/intelligence/schema';
 function provider(): ExtractionProvider & { extract: ReturnType<typeof vi.fn> } {
   return { name: 'synthetic', model: 'fixture', extract: vi.fn(async (s: OfficialSource) => ({ schemaVersion: '1', confidence: 'supported', facts: s.sections.flatMap((section) => section.text.split(/\n\n+/).map((p) => p.trim()).filter(Boolean).map((paragraph) => fact(paragraph, { ...(/take with food/i.test(paragraph) ? { kind: 'food', strength: 'required', value: 'with_food' } : {}), evidence: { sectionId: section.id, quote: paragraph } }))) })) };
 }

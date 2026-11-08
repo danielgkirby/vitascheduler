@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.use({ channel: 'msedge' });
+// Browser comes from playwright.config.ts (set PW_CHANNEL=msedge or chrome to pick one).
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 590, height: 980 }, { width: 390, height: 640 }, { width: 1024, height: 480 }]) {
   test(`medication dialog stays within viewport and scrolls at ${viewport.width}px`, async ({ page }) => {

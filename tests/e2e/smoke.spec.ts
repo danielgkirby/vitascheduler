@@ -267,9 +267,9 @@ test.describe('new user, onboarding', () => {
 
     // The fake profile already exists so onboarding opens on the meal step.
     await expect(page.getByRole('heading', { name: 'When do you eat?' })).toBeVisible();
-    await page.getByLabel('Breakfast time').selectOption({ label: 'None' });
-    await page.getByLabel('Lunch time').selectOption({ index: 3 });
-    await page.getByLabel('Dinner time').selectOption({ index: 3 });
+    await page.getByLabel('Breakfast', { exact: true }).selectOption({ label: 'None' });
+    await page.getByLabel('Lunch', { exact: true }).selectOption({ index: 3 });
+    await page.getByLabel('Dinner', { exact: true }).selectOption({ index: 3 });
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(page.getByRole('heading', { name: 'Add your medications' })).toBeVisible();
