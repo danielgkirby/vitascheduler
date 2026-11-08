@@ -1,3 +1,4 @@
+import type { ProductMatch } from '@/lib/productLookup';
 import ProductNameSuggestions from '@/components/ProductNameSuggestions';
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -9,6 +10,7 @@ import { matchReferenceItems } from '@/lib/referenceSearch';
 import type { InteractionPair, MealClock, Medication, ReferenceItem, TimingGuidance } from '@/types';
 
 interface SupplementFormProps {
+  onReview: (name: string, product?: ProductMatch) => void;
   references: ReferenceItem[];
   medications: Medication[];
   timing: TimingGuidance[];
@@ -20,7 +22,7 @@ interface SupplementFormProps {
 
 const MAX_NAME_LENGTH = 100;
 
-export default function SupplementForm({ references, medications, timing, pairs, meals, onAdded, onFailure }: SupplementFormProps) {
+export default function SupplementForm({ onReview, references, medications, timing, pairs, meals, onAdded, onFailure }: SupplementFormProps) {
   const [query, setQuery] = useState('');
   const [selection, setSelection] = useState<{ name: string; reference: ReferenceItem | null } | null>(null);
   const [schedule, setSchedule] = useState(createEmptySchedule);
@@ -73,6 +75,7 @@ export default function SupplementForm({ references, medications, timing, pairs,
               <h2 className="text-lg font-semibold text-slate-900">{selection.name}</h2>
               <button type="button" className="btn-secondary" onClick={() => setSelection(null)}>Change supplement</button>
             </div>
+<button type="button" className="btn-secondary" onClick={() => onReview(selection.name)}>Review product label and directions</button>
             <p className="text-sm text-slate-600">Confirm or change the time and days you take it.</p>
             <ScheduleEditor single schedules={[schedule]} onChange={([next]) => setSchedule(next)} />
             <button type="submit" className="btn-primary" disabled={saving || !schedule.time_of_day || schedule.days_of_week.length === 0}>
@@ -95,7 +98,7 @@ export default function SupplementForm({ references, medications, timing, pairs,
                 autoComplete="off"
               />
             </div>
-            <ProductNameSuggestions query={selection ? '' : query} supplementsOnly onChoose={(name) => select(name, null)} />
+            <ProductNameSuggestions query={selection ? '' : query} supplementsOnly onChoose={(name, _category, match) => onReview(name, match?.identity ? { name, source: 'NIH DSLD', standardName: null, identity: match.identity } : undefined)} />
             {query.trim() && (
               <ul className="space-y-2">
                 {results.map((reference) => (

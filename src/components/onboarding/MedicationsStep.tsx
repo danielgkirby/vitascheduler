@@ -1,3 +1,5 @@
+import { useIntelligence } from '@/hooks/useIntelligence';
+import type { ProductMatch } from '@/lib/productLookup';
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, Pill, Plus, RefreshCw } from 'lucide-react';
 import MedicationFormModal from '@/components/MedicationFormModal';
@@ -26,6 +28,8 @@ import {
   type ReferenceItem,
   type TimingGuidance,
 } from '@/types';
+
+const EMPTY_MEDICATIONS: Medication[] = [];
 
 interface SetupData {
   references: ReferenceItem[];
@@ -58,6 +62,8 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
   const [finishError, setFinishError] = useState<string | null>(null);
   const [productCategory, setProductCategory] = useState<MedicationCategory>('supplement');
   const [productName, setProductName] = useState<string | null>(null);
+  const intelligence = useIntelligence(data?.medications ?? EMPTY_MEDICATIONS);
+  const [product, setProduct] = useState<ProductMatch | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
   const onFailure = useCallback((operation: PilotOperation) => {
@@ -150,12 +156,12 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
       {isPilot ? (
         !canFinish && (
           <div className="mt-8">
-            <SupplementForm {...data} onAdded={refreshCabinet} onFailure={onFailure} />
+            <SupplementForm onReview={(name, match) => { setProductName(name); setProductCategory('supplement'); setProduct(match ?? null); setFormOpen(true); }} {...data} onAdded={refreshCabinet} onFailure={onFailure} />
           </div>
         )
       ) : data.meals && (
         <div className="mt-8">
-          <MedicationSearch onReview={(name, category) => { setProductCategory(category); setProductName(name); setFormOpen(true); }} {...data} meals={data.meals} onAdded={refreshCabinet} onFailure={onFailure} />
+          <MedicationSearch onReview={(name, category, match) => { setProduct(match ?? null); setProductCategory(category); setProductName(name); setFormOpen(true); }} {...data} meals={data.meals} onAdded={refreshCabinet} onFailure={onFailure} />
         </div>
       )}
 
@@ -168,7 +174,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
             </p>
           </div>
           {!isPilot && (
-            <button type="button" onClick={() => { setProductName(null); setFormOpen(true); }} className="btn-secondary">
+            <button type="button" onClick={() => { setProductName(null); setProduct(null); setFormOpen(true); }} className="btn-secondary">
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add Medications
             </button>
@@ -197,6 +203,9 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
 
       {formOpen && (
         <MedicationFormModal
+          intelligence={intelligence}
+          medications={data.medications}
+          productPrefill={product}
           medication={null}
           prefill={productName ? { id: 'lookup', name: productName, category: productCategory, common_use: '', typical_form: '', notes: null } : null}
           onClose={() => setFormOpen(false)}

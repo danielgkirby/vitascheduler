@@ -1,3 +1,4 @@
+import { ExtractionProviderError } from './providerErrors.ts';
 import { PROMPT_VERSION, SCHEMA_VERSION, type Extraction, type GuidanceBundle, type Identity, type OfficialSource } from './schema.ts';
 import { validateExtraction } from './validation.ts';
 import { retrieve, type Fetcher } from './sources.ts';
@@ -34,17 +35,26 @@ export async function runPipeline(identity: Identity, store: IntelligenceStore, 
     return bundle;
   }
   let extraction: Extraction | null = null; let errors: string[] = []; let attempts = 0;
+  const failedAttempts: string[][] = [];
   for (let attempt = 1; attempt <= 2; attempt++) {
     attempts = attempt;
+    let retryable = true;
     try {
       const validated = validateExtraction(await provider.extract(retrieved.source, attempt === 2 ? errors : undefined), retrieved.source);
       extraction = validated.extraction; errors = validated.errors;
-    } catch { errors = ['Extraction provider unavailable or returned invalid JSON.']; }
+    } catch (error) {
+      errors = [error instanceof ExtractionProviderError ? error.message : 'Extraction provider unavailable or returned invalid JSON.'];
+      // A correction request cannot fix exhausted quotas, credentials, or request configuration.
+      if (error instanceof ExtractionProviderError && ['rate_limit', 'authentication', 'configuration', 'request', 'source_budget'].includes(error.category)) retryable = false;
+    }
     await store.attempt(retrieved.source, attempt, errors);
-    if (extraction) break;
+    if (!extraction) failedAttempts.push([...errors]);
+    if (extraction || !retryable) break;
   }
   const status = extraction && extraction.confidence === 'supported' ? 'validated' : extraction ? 'insufficient_evidence' : 'rejected';
-  const bundle: GuidanceBundle = { identity: retrieved.identity, source: retrieved.source, extraction, status, errors, cacheHit: false };
+  // Preserve the original failure when a later correction is rate-limited.
+  const resultErrors = extraction ? errors : [...new Set(failedAttempts.flat())];
+  const bundle: GuidanceBundle = { identity: retrieved.identity, source: retrieved.source, extraction, status, errors: resultErrors, cacheHit: false };
   // A failed/new source replaces the current catalog pointer, so old rules cannot
   // remain active after a changed label fails extraction.
   bundle.extractionId = await store.save(key, { bundle, schemaVersion: SCHEMA_VERSION, promptVersion: PROMPT_VERSION, provider: provider.name, model: provider.model }, retrieved.raw);

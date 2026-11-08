@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { WEEKDAY_LABELS } from '@/lib/dates';
 import { ALL_DAYS, createEmptySchedule } from '@/lib/doses';
@@ -6,10 +7,14 @@ import type { ScheduleInput } from '@/types';
 interface ScheduleEditorProps {
   schedules: ScheduleInput[];
   single?: boolean;
+  errors?: Record<string, string>;
+  idPrefix?: string;
   onChange: (schedules: ScheduleInput[]) => void;
 }
 
-export default function ScheduleEditor({ schedules, onChange, single = false }: ScheduleEditorProps) {
+export default function ScheduleEditor({ schedules, onChange, single = false, errors = {}, idPrefix }: ScheduleEditorProps) {
+  const generatedId = useId();
+  const prefix = idPrefix ?? generatedId;
   function update(index: number, patch: Partial<ScheduleInput>) {
     onChange(schedules.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   }
@@ -37,15 +42,18 @@ export default function ScheduleEditor({ schedules, onChange, single = false }: 
       {schedules.map((schedule, index) => (
         <div
           key={schedule.id ?? `new-${index}`}
-          className="animate-fade-up rounded-xl border border-slate-200 bg-slate-50/60 p-4"
+          className={`animate-fade-up rounded-xl border bg-slate-50/60 p-4 ${errors[`${prefix}-time-${index}`] || errors[`${prefix}-days-${index}`] ? 'border-rose-500' : 'border-slate-200'}`}
         >
           <div className="flex flex-wrap items-center gap-3">
             <input
+              id={`${prefix}-time-${index}`}
+              aria-invalid={Boolean(errors[`${prefix}-time-${index}`])}
+              aria-describedby={errors[`${prefix}-time-${index}`] ? `${prefix}-time-${index}-error` : undefined}
               type="time"
               aria-label={`Time for dose ${index + 1}`}
               value={schedule.time_of_day.slice(0, 5)}
               onChange={(e) => update(index, { time_of_day: e.target.value })}
-              className="input-base w-auto !py-2"
+              className={`input-base w-auto !py-2 ${errors[`${prefix}-time-${index}`] ? '!border-rose-500 !ring-rose-200' : ''}`}
               required
             />
             <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
@@ -69,7 +77,8 @@ export default function ScheduleEditor({ schedules, onChange, single = false }: 
             )}
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Days of the week">
+          {errors[`${prefix}-time-${index}`] && <p id={`${prefix}-time-${index}-error`} className="mt-2 text-xs text-rose-700">{errors[`${prefix}-time-${index}`]}</p>}
+          <div id={`${prefix}-days-${index}`} tabIndex={-1} aria-invalid={Boolean(errors[`${prefix}-days-${index}`])} aria-describedby={errors[`${prefix}-days-${index}`] ? `${prefix}-days-${index}-error` : undefined} className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Days of the week">
             {ALL_DAYS.map((day) => {
               const selected = schedule.days_of_week.includes(day);
               return (
@@ -89,6 +98,7 @@ export default function ScheduleEditor({ schedules, onChange, single = false }: 
               );
             })}
           </div>
+          {errors[`${prefix}-days-${index}`] && <p id={`${prefix}-days-${index}-error`} className="mt-2 text-xs text-rose-700">{errors[`${prefix}-days-${index}`]}</p>}
         </div>
       ))}
 

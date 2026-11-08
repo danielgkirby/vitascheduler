@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const SCHEMA_VERSION = '1';
-export const PROMPT_VERSION = '1';
+export const PROMPT_VERSION = '5';
 export const IdentitySchema = z.object({
   key: z.string().min(1).max(200), name: z.string().min(1).max(250),
   kind: z.enum(['medication', 'supplement', 'manual']),
@@ -37,9 +37,14 @@ export const FactSchema = z.object({
   importance: z.enum(['unspecified', 'warning', 'avoid']),
   evidence: z.object({ sectionId: z.string().min(1), quote: z.string().min(12).max(2000) }).strict(),
 }).strict();
+export const LabelDirectionsSchema = z.object({
+  dose: z.string().min(1).max(120), perDay: z.number().int().min(1).max(8),
+  evidence: z.object({ sectionId: z.string().min(1), quote: z.string().min(12).max(2000) }).strict(),
+}).strict();
 export const ExtractionSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION), confidence: z.enum(['supported', 'insufficient_evidence']),
   facts: z.array(FactSchema).max(60),
+  directions: LabelDirectionsSchema.nullable().optional(),
 }).strict();
 export type Fact = z.infer<typeof FactSchema>;
 export type Extraction = z.infer<typeof ExtractionSchema>;
