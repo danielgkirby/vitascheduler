@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { currentMinutes, localDateString, minutesOfDay } from '../src/lib/dates';
 import { buildDailyDoses, isUsableSchedule } from '../src/lib/doses';
-import { addDays, buildWeek, startOfWeek, summarizeWeek } from '../src/lib/week';
+import { addDays, buildWeek, mondayFirstWeek, startOfWeek, summarizeWeek } from '../src/lib/week';
 import { daysRemaining, isRunningLow } from '../src/lib/supply';
 import { buildDaySummary, shareSchedule } from '../src/lib/shareSchedule';
 import {
@@ -271,5 +271,41 @@ describe('placing a new medication around meals', () => {
 
   it('works with no meal times at all', () => {
     expect(planMedication('Mystery supplement', [], [], [], null).schedule.time_of_day).toBe('08:00');
+  });
+});
+
+describe('day buttons on the Daily Schedule (Monday to Sunday)', () => {
+  const keys = (days: Date[]) => days.map(localDateString);
+
+  it('puts Sunday AFTER Saturday, as the next day, not the Sunday before', () => {
+    // Saturday 7 Nov 2026: tapping "Sunday" must open Sunday 8 Nov (tomorrow), not 1 Nov
+    const week = mondayFirstWeek(new Date(2026, 10, 7, 17, 0));
+    expect(keys(week)).toEqual(['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08']);
+    expect(week.map((d) => d.getDay())).toEqual([1, 2, 3, 4, 5, 6, 0]);
+  });
+
+  it("shows tomorrow's doses as upcoming, not missed, when you tap the next day", () => {
+    const now = new Date(2026, 10, 7, 17, 0); // Saturday 5 PM
+    const sunday = mondayFirstWeek(now)[6];
+    const doses = buildDailyDoses([med('Vitamin D2', [{ id: 'd2', time: '13:32' }])], [], sunday, now);
+    expect(doses.map((d) => d.state)).toEqual(['upcoming']);
+  });
+
+  it('on a Sunday, shows the week ending today', () => {
+    expect(keys(mondayFirstWeek(new Date(2026, 10, 8, 9, 0)))[6]).toBe('2026-11-08');
+    expect(keys(mondayFirstWeek(new Date(2026, 10, 8, 9, 0)))[0]).toBe('2026-11-02');
+  });
+
+  it('on a Monday, starts today', () => {
+    expect(keys(mondayFirstWeek(new Date(2026, 10, 9, 9, 0)))[0]).toBe('2026-11-09');
+  });
+
+  it('always contains today, every day of the week, including across a clock change', () => {
+    for (let day = 0; day < 14; day++) {
+      const now = new Date(2026, 9, 26 + day, 12, 0); // 26 Oct - 8 Nov 2026 (US clocks change 1 Nov)
+      const week = keys(mondayFirstWeek(now));
+      expect(week).toContain(localDateString(now));
+      expect(new Set(week).size).toBe(7);
+    }
   });
 });
