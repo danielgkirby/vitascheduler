@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Info, Plus, Search } from 'lucide-react';
 import { CATEGORY_LABELS, type Medication, type MedicationCategory, type ReferenceItem } from '@/types';
+import { CATEGORY_CHIP_CLASSES, categoryFilterClasses, type CategoryFilter } from '@/lib/categoryStyles';
 
 interface IdentifyViewProps {
   references: ReferenceItem[];
@@ -8,11 +9,11 @@ interface IdentifyViewProps {
   onAddToCabinet: (item: ReferenceItem) => void;
 }
 
-const FILTERS: ('all' | MedicationCategory)[] = ['all', 'prescription', 'vitamin', 'mineral', 'supplement'];
+const FILTERS: CategoryFilter[] = ['all', 'prescription', 'vitamin', 'mineral', 'supplement'];
 
 export default function IdentifyView({ references, medications, onAddToCabinet }: IdentifyViewProps) {
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<'all' | MedicationCategory>('all');
+  const [filter, setFilter] = useState<CategoryFilter>('all');
 
   const cabinetNames = useMemo(
     () => new Set(medications.map((m) => m.name.trim().toLowerCase())),
@@ -32,7 +33,7 @@ export default function IdentifyView({ references, medications, onAddToCabinet }
     <div className="space-y-6">
       <header>
         <p className="text-sm font-medium text-brand-700">Reference library</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Search</h1>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Identify</h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500">
           Look up what a vitamin, mineral, or prescription is typically used for, then add it to your cabinet.
         </p>
@@ -58,18 +59,14 @@ export default function IdentifyView({ references, medications, onAddToCabinet }
             className="input-base !pl-10"
           />
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Filter by type">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0" role="group" aria-label="Filter by type">
           {FILTERS.map((f) => (
             <button
               key={f}
               type="button"
               onClick={() => setFilter(f)}
               aria-pressed={filter === f}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-all duration-200 ${
-                filter === f
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'border border-slate-300 bg-white text-slate-600 hover:border-slate-400'
-              }`}
+              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/40 ${categoryFilterClasses(f, filter === f)}`}
             >
               {f === 'all' ? 'All' : CATEGORY_LABELS[f]}
             </button>
@@ -92,7 +89,7 @@ export default function IdentifyView({ references, medications, onAddToCabinet }
               >
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="text-base font-semibold text-slate-900">{item.name}</h2>
-                  <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${CATEGORY_CHIP_CLASSES[item.category]}`}>
                     {CATEGORY_LABELS[item.category]}
                   </span>
                 </div>

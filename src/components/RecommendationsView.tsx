@@ -1,19 +1,23 @@
 import { useState } from 'react';
 import {
+  Bone,
   Brain,
   Droplet,
   Gauge,
   HeartPulse,
   Hourglass,
   Info,
+  Leaf,
   Loader2,
   Moon,
   Palette,
   RefreshCw,
   Scale,
   ShieldCheck,
+  Sprout,
 } from 'lucide-react';
 import { useHealthGoals } from '@/hooks/useHealthGoals';
+import { CATEGORY_CHIP_CLASSES } from '@/lib/categoryStyles';
 import { CATEGORY_LABELS, type HealthGoal } from '@/types';
 
 const GOAL_ICONS: Record<string, typeof Hourglass> = {
@@ -26,6 +30,9 @@ const GOAL_ICONS: Record<string, typeof Hourglass> = {
   'anti-gray-hair': Palette,
   'anti-cancer': ShieldCheck,
   'better-sleep': Moon,
+  'bone-health': Bone,
+  'gut-health': Sprout,
+  'liver-health': Leaf,
 };
 
 export default function RecommendationsView() {
@@ -36,7 +43,7 @@ export default function RecommendationsView() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-sm font-medium text-brand-700">Personal guidance</p>
+        <p className="text-sm font-medium text-purple-700">Personal guidance</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Recommendations</h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500">
           Choose a goal to see vitamins, minerals, supplements, and medicines that are commonly discussed for it.
@@ -53,7 +60,7 @@ export default function RecommendationsView() {
 
       {loadState === 'loading' && (
         <div className="flex items-center justify-center gap-3 py-24 text-sm text-slate-500">
-          <Loader2 className="h-5 w-5 animate-spin text-brand-600" aria-hidden="true" />
+                  <Loader2 className="h-5 w-5 animate-spin text-purple-600" aria-hidden="true" />
           Loading recommendations
         </div>
       )}
@@ -83,16 +90,16 @@ export default function RecommendationsView() {
                   aria-pressed={active}
                   className={`flex flex-col items-start gap-3 rounded-2xl border p-4 text-left transition-all duration-200 ${
                     active
-                      ? 'border-brand-600 bg-brand-600 text-white shadow-md'
-                      : 'border-slate-200 bg-white text-slate-800 shadow-sm hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md'
-                  }`}
+                      ? 'border-purple-700 bg-purple-700 text-white shadow-md'
+                      : 'border-slate-200 bg-white text-slate-800 shadow-sm hover:-translate-y-0.5 hover:border-purple-300 hover:shadow-md'
+                  } focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-purple-600/30`}
                 >
                   <span
                     className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                      active ? 'bg-white/15' : 'bg-brand-50'
+                      active ? 'bg-white/15' : 'bg-purple-50'
                     }`}
                   >
-                    <Icon className={`h-5 w-5 ${active ? 'text-white' : 'text-brand-600'}`} aria-hidden="true" />
+                    <Icon className={`h-5 w-5 ${active ? 'text-white' : 'text-purple-600'}`} aria-hidden="true" />
                   </span>
                   <span className="text-sm font-semibold">{goal.title}</span>
                 </button>
@@ -139,13 +146,15 @@ function GoalDetail({ goal }: { goal: HealthGoal }) {
               className="animate-fade-up flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:shadow-md"
             >
               <div className="flex items-start gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-purple-50 text-sm font-semibold text-purple-800">
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-base font-semibold text-slate-900">{rec.reference.name}</h3>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${CATEGORY_CHIP_CLASSES[rec.reference.category]}`}
+                    >
                       {CATEGORY_LABELS[rec.reference.category]}
                     </span>
                   </div>

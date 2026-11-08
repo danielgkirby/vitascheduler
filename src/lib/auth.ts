@@ -7,6 +7,8 @@ export interface Credentials {
 }
 
 export const SIGNUP_NEUTRAL_NOTICE = 'Your account is ready. Log in with your email and password.';
+export const ACCOUNT_EXISTS_MESSAGE =
+  'An account with this email already exists. Log in with the correct password or reset your password.';
 
 function describeAuthError(message: string): string {
   const lower = message.toLowerCase();
@@ -40,8 +42,7 @@ export async function signUp({ email, password }: Credentials, visit?: PilotVisi
     ...(visit ? { options: { data: { pilot_visit_id: visit.id } } } : {}),
   });
   if (error) {
-    // Do not reveal whether this email already has an account.
-    if (error.message.toLowerCase().includes('already registered')) return { signedIn: false };
+    if (error.message.toLowerCase().includes('already registered')) throw new Error(ACCOUNT_EXISTS_MESSAGE);
     throw new Error(describeAuthError(error.message));
   }
   return { signedIn: data.session !== null };

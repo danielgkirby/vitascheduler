@@ -2,6 +2,7 @@ import { Check, Clock, Undo2, Utensils, X } from 'lucide-react';
 import GuidanceNotes from '@/components/GuidanceNotes';
 import { CATEGORY_LABELS, type DailyDose, type DoseStatus, type MedicationGuidance } from '@/types';
 import { formatTimeOfDay } from '@/lib/dates';
+import { CATEGORY_CHIP_CLASSES, CATEGORY_DOT_CLASSES } from '@/lib/categoryStyles';
 
 const STATE_LABELS: Record<DailyDose['state'], string> = {
   missed: 'Missed',
@@ -47,7 +48,7 @@ export default function DoseRow({ dose, guidance, busy, onRecord, onUndo }: Dose
               ? 'bg-amber-100 text-amber-800'
               : dose.state === 'missed'
                 ? 'bg-rose-100 text-rose-800'
-                : 'bg-slate-100 text-slate-700'
+                : 'bg-cyan-50 text-cyan-800'
           }`}
         >
           <span className="text-sm font-semibold">{formatTimeOfDay(dose.time)}</span>
@@ -60,9 +61,15 @@ export default function DoseRow({ dose, guidance, busy, onRecord, onUndo }: Dose
           <p className={`truncate font-semibold ${isTaken ? 'text-slate-500 line-through decoration-slate-300' : 'text-slate-900'}`}>
             {medication.name}
           </p>
-          <p className="mt-0.5 text-sm text-slate-500">
-            {[detail, CATEGORY_LABELS[medication.category]].filter(Boolean).join(' · ')}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${CATEGORY_CHIP_CLASSES[medication.category]}`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${CATEGORY_DOT_CLASSES[medication.category]}`} aria-hidden="true" />
+              {CATEGORY_LABELS[medication.category]}
+            </span>
+            {detail && <span className="text-sm text-slate-500">{detail}</span>}
+          </div>
           {schedule.with_food && (
             <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
               <Utensils className="h-3.5 w-3.5" aria-hidden="true" />

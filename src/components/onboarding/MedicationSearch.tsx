@@ -9,8 +9,9 @@ import { matchReferenceItems } from '@/lib/referenceSearch';
 import { formatTimeOfDay } from '@/lib/dates';
 import { planMedication } from '@/lib/placement';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
-import { NO_LABEL_DETAILS, type LabelDetails } from '@/lib/medicationScan';
+import { NO_LABEL_DETAILS, findReference, type LabelDetails } from '@/lib/medicationScan';
 import { lookupProduct, normalizeBarcode, type ProductMatch } from '@/lib/productLookup';
+import { CATEGORY_CHIP_CLASSES } from '@/lib/categoryStyles';
 import {
   CATEGORY_LABELS,
   type InteractionPair,
@@ -24,7 +25,7 @@ import {
 const DEFAULT_REFILL_THRESHOLD = 7;
 
 interface MedicationSearchProps {
-  onReview: (name: string, category: MedicationInput['category'], product?: ProductMatch) => void;
+  onReview: (name: string, category: MedicationInput['category']) => void;
   references: ReferenceItem[];
   medications: Medication[];
   timing: TimingGuidance[];
@@ -80,7 +81,9 @@ export default function MedicationSearch({
   const cabinetNames = new Set(medications.map((m) => m.name.trim().toLowerCase()));
   const barcodeCode = normalizeBarcode(query);
   const barcodeProduct = barcodeResult?.product ?? null;
-
+  const barcodeReference = barcodeProduct
+    ? findReference(barcodeProduct.standardName ?? barcodeProduct.name, references)
+    : null;
 
   async function handleAdd(reference: ReferenceItem, details: LabelDetails = NO_LABEL_DETAILS) {
     if (addingId) return;
@@ -198,7 +201,7 @@ export default function MedicationSearch({
         </button>
       </div>
 
-      <ProductNameSuggestions query={query} onChoose={(name, category, match) => onReview(name, category, match?.identity ? { name, source: 'NIH DSLD', standardName: null, identity: match.identity } : undefined)} />
+      <ProductNameSuggestions query={query} onChoose={onReview} />
 
       {scanning && (
         <MedicationScanner
@@ -227,12 +230,12 @@ export default function MedicationSearch({
       </p>
 
       {errorMessage && (
-        <p role="alert" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <p role="alert" className="alert-error mt-2">
           {errorMessage}
         </p>
       )}
       {notice && (
-        <p role="status" className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <p role="status" className="alert-success mt-2">
           {notice}
         </p>
       )}
@@ -258,7 +261,28 @@ export default function MedicationSearch({
                   {barcodeProduct.standardName && (
                     <p className="mt-1 text-sm text-slate-500">Standard name: {barcodeProduct.standardName}</p>
                   )}
-                  <button type="button" onClick={() => onReview(barcodeProduct.name, barcodeProduct.source === 'FDA NDC' ? 'prescription' : 'supplement', barcodeProduct)} className="btn-secondary mt-4 justify-center">Review and add this product</button>
+                  {barcodeReference ? (
+                    <button
+                      type="button"
+                      onClick={() => handleAdd(barcodeReference)}
+                      disabled={addingId !== null}
+                      className="btn-primary mt-4 justify-center disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      Add {barcodeReference.name} to cabinet
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onReview(barcodeProduct.name, barcodeProduct.source === 'FDA NDC' ? 'prescription' : 'supplement');
+                      }}
+                      className="btn-secondary mt-4 justify-center"
+                    >
+                      <Search className="h-4 w-4" aria-hidden="true" />
+                      Review and add this product
+                    </button>
+                  )}
                 </>
               ) : (
                 <p className="text-sm text-slate-600">No product matched this barcode. Try searching by name.</p>
@@ -285,10 +309,13 @@ export default function MedicationSearch({
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900">{reference.name}</p>
-                    <p className="text-sm text-slate-500">
-                      {CATEGORY_LABELS[reference.category]} · {reference.common_use}
-                    </p>
-                    <p className="mt-1 text-sm text-brand-700">
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${CATEGORY_CHIP_CLASSES[reference.category]}`}>
+                        {CATEGORY_LABELS[reference.category]}
+                      </span>
+                      <span className="text-sm text-slate-500">{reference.common_use}</span>
+                    </div>
+                    <p className="mt-2 text-sm text-cyan-800">
                       Suggested: {plan.anchorLabel} at {formatTimeOfDay(plan.schedule.time_of_day)}
                       {plan.schedule.with_food ? ', with food' : ''}
                     </p>
