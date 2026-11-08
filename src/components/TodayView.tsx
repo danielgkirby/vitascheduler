@@ -9,7 +9,7 @@ import AddToCalendarButton from '@/components/AddToCalendarButton';
 import { formatTimeOfDay, localDateString } from '@/lib/dates';
 import { buildDailyDoses } from '@/lib/doses';
 import { buildDaySummary, DOSE_STATE_LABELS } from '@/lib/shareSchedule';
-import { addDays, startOfWeek } from '@/lib/week';
+import { addDays, mondayFirstWeek } from '@/lib/week';
 import type { DailyDose, DoseStatus, Medication, MedicationGuidance } from '@/types';
 
 interface TodayViewProps {
@@ -29,7 +29,6 @@ interface TodayViewProps {
   onDismissReminder: (dose: DailyDose) => void;
 }
 
-const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 function DoseGroup({
   title,
@@ -87,8 +86,9 @@ export default function TodayView({
   const selectedKey = localDateString(selectedDay);
   const isToday = selectedKey === localDateString(now);
   const dateLabel = selectedDay.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
-  const weekStart = startOfWeek(now);
-  const weekDays = WEEK_ORDER.map((offset) => addDays(weekStart, offset));
+  // Monday → Sunday of the current week. (Sunday used to point to the *previous* Sunday,
+  // so its doses all showed as missed.)
+  const weekDays = mondayFirstWeek(now);
 
   const missed = doses.filter((d) => d.state === 'missed');
   const due = doses.filter((d) => d.state === 'due');

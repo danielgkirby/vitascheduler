@@ -32,6 +32,17 @@ export function startOfWeek(date: Date): Date {
   return start;
 }
 
+/**
+ * The Monday-to-Sunday week that contains `date` (for the day buttons on the Daily Schedule).
+ * startOfWeek() starts on Sunday, so its Sunday is the one *before* Monday; here Sunday is
+ * the last day, i.e. after Saturday. On a Sunday this returns the week ending today.
+ */
+export function mondayFirstWeek(date: Date): Date[] {
+  const sunday = startOfWeek(date);
+  const monday = addDays(sunday, date.getDay() === 0 ? -6 : 1);
+  return Array.from({ length: 7 }, (_, offset) => addDays(monday, offset));
+}
+
 export function addDays(date: Date, amount: number): Date {
   const next = new Date(date);
   next.setDate(next.getDate() + amount);
