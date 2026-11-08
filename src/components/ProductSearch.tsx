@@ -22,7 +22,7 @@ export default function ProductSearch({ onSelect, onBusyChange }: { onSelect: (i
     try {
       const bundle = trustedBundle(await fetchGuidance(identity));
       if (!bundle) throw new Error('Invalid guidance response.');
-      onSelect(bundle.identity, bundle, scanFields); setMessage(bundle.status === 'validated' ? 'Official evidence validated.' : 'Source found; timing extraction has insufficient evidence.');
+      onSelect(bundle.identity, bundle, scanFields); setMessage(bundle.status === 'validated' ? 'Official evidence validated.' : bundle.status === 'rejected' ? 'Source retrieved, but AI extraction failed. Enter your directions manually or try again later.' : 'Source retrieved; the available evidence could not support a confident extraction.');
     } catch { onSelect(identity, null, scanFields); setMessage('Official guidance is unavailable. You can enter your prescribed schedule manually.'); }
     finally { setBusy(false); }
   }

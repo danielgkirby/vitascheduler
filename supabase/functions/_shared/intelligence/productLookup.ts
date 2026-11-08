@@ -1,3 +1,4 @@
+import type { Identity } from './schema.ts';
 const DSLD_SEARCH_URL = 'https://api.ods.od.nih.gov/dsld/v9/search-filter';
 const FDA_NDC_URL = 'https://api.fda.gov/drug/ndc.json';
 const RXNORM_URL = 'https://rxnav.nlm.nih.gov/REST';
@@ -8,6 +9,7 @@ export interface ProductMatch {
   name: string;
   source: 'NIH DSLD' | 'FDA NDC' | 'Open Food Facts' | 'UPCitemdb';
   standardName: string | null;
+  identity?: Identity;
 }
 
 export function normalizeBarcode(input: string): string | null {
@@ -39,12 +41,18 @@ function readList(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-async function searchDsld(code: string, fetcher: typeof fetch): Promise<string | null> {
-  const data = readRecord(await getJson(`${DSLD_SEARCH_URL}?q=${encodeURIComponent(code)}&size=1`, fetcher));
-  const hit = readList(data.hits)[0];
-  const source = readRecord(readRecord(hit)._source);
-  const upc = typeof source.upcSku === 'string' ? normalizeBarcode(source.upcSku) : null;
-  return upc?.padStart(14, '0') === code.padStart(14, '0') ? firstString([source.fullName]) : null;
+async function searchDsld(code: string, fetcher: typeof fetch): Promise<{ name: string; identity?: Identity } | null> {
+  const data = readRecord(await getJson(`${DSLD_SEARCH_URL}?q=${encodeURIComponent(code)}&size=10`, fetcher));
+  for (const hit of readList(data.hits)) {
+    const record = readRecord(hit); const source = readRecord(record._source);
+    const upc = typeof source.upcSku === 'string' ? normalizeBarcode(source.upcSku) : null;
+    const name = firstString([source.fullName]);
+    const id = String(record._id ?? source.id ?? '');
+    if (upc?.padStart(14, '0') === code.padStart(14, '0') && name) return {
+      name, ...(/^\d+$/.test(id) ? { identity: { key: `dsld:${id}`, dsldId: id, name, kind: 'supplement' as const, ingredients: [], classes: [] } } : {}),
+    };
+  }
+  return null;
 }
 
 function fdaPackageLayouts(code: string): string[] {
@@ -104,7 +112,7 @@ async function retrieveBarcode(code: string, fetcher: typeof fetch = fetch): Pro
   if (!normalized) throw new Error('Invalid barcode.');
   code = normalized;
   const attempts = await Promise.allSettled([
-    searchDsld(code, fetcher).then((name) => (name ? { name, source: 'NIH DSLD' as const } : null)),
+    searchDsld(code, fetcher).then((product) => (product ? { ...product, source: 'NIH DSLD' as const } : null)),
     searchFdaNdc(code, fetcher).then((name) => (name ? { name, source: 'FDA NDC' as const } : null)),
     searchOpenFoodFacts(code, fetcher).then((name) => (name ? { name, source: 'Open Food Facts' as const } : null)),
   ]);
@@ -124,7 +132,7 @@ async function retrieveBarcode(code: string, fetcher: typeof fetch = fetch): Pro
 
   const best = found[0];
   const standardName = await standardize(best.name, fetcher).catch(() => null);
-  return { name: best.name, source: best.source, standardName };
+  return { name: best.name, source: best.source, standardName, ...('identity' in best && best.identity ? { identity: best.identity } : {}) };
 }
 
 // Warm-instance cache reduces pressure on the free retail lookup quota. No private data.

@@ -32,6 +32,13 @@ describe('shared preload/on-demand pipeline', () => {
     await runPipeline(identity, store, ai, { fetcher: sourceFetcher() });
     expect(ai.extract).toHaveBeenCalledTimes(2);
   });
+  it('re-extracts older cached guidance for the new label-directions prompt', async () => {
+    const store = new MemoryStore(), ai = provider();
+    await runPipeline(identity, store, ai, { fetcher: sourceFetcher() });
+    store.entries.get(identity.key)!.promptVersion = '1';
+    await runPipeline(identity, store, ai, { fetcher: sourceFetcher() });
+    expect(ai.extract).toHaveBeenCalledTimes(2);
+  });
   it('retries invalid JSON once, records both attempts, and stores rejection', async () => {
     const store = new MemoryStore(), ai = provider(); ai.extract.mockRejectedValue(new SyntaxError('Invalid JSON'));
     const result = await runPipeline(identity, store, ai, { fetcher: sourceFetcher() });

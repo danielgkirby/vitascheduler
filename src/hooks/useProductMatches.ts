@@ -1,5 +1,6 @@
+import type { Identity } from '@intelligence/schema';
 import { useEffect, useState } from 'react';
-export interface NameMatch { name: string; source: string; }
+export interface NameMatch { name: string; source: string; identity?: Identity; }
 export async function searchProductNames(query: string, signal: AbortSignal, fetcher: typeof fetch = fetch): Promise<NameMatch[]> {
   const urls = [
     `https://api.ods.od.nih.gov/dsld/v9/search-filter?q=${encodeURIComponent(query.trim())}&size=8`,
@@ -9,16 +10,16 @@ export async function searchProductNames(query: string, signal: AbortSignal, fet
     const response = await fetcher(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]) });
     if (!response.ok) throw new Error('Name search unavailable');
     const data = await response.json();
-    if (index === 0) return (data.hits ?? []).flatMap((hit: { _source?: { fullName?: string; brandName?: string } }) => {
+    if (index === 0) return (data.hits ?? []).flatMap((hit: { _id?: string; _source?: { fullName?: string; brandName?: string } }) => {
       const label = hit._source;
-      return typeof label?.fullName === 'string' ? [{ name: label.fullName, source: `NIH DSLD${label.brandName ? ` ? ${label.brandName}` : ''}` }] : [];
+      return typeof label?.fullName === 'string' ? [{ ...(/^\d+$/.test(String(hit._id ?? '')) ? { identity: { key: `dsld:${hit._id}`, dsldId: String(hit._id), kind: 'supplement' as const, name: label.fullName, ingredients: [], classes: [] } } : {}), name: label.fullName, source: `NIH DSLD${label.brandName ? ` ? ${label.brandName}` : ''}` }] : [];
     }) as NameMatch[];
     return (Array.isArray(data[3]) ? data[3] : []).flatMap((row: unknown[]) => typeof row[0] === 'string' ? [{ name: row[0], source: 'NLM RxTerms' }] : []) as NameMatch[];
   }));
   if (attempts.every((result) => result.status === 'rejected')) throw new Error('Name search unavailable');
   const seen = new Set<string>();
   return attempts.flatMap((result) => result.status === 'fulfilled' ? result.value : []).filter((item) => {
-    const key = item.name.toLowerCase();
+    const key = item.identity?.key ?? item.name.toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key); return true;
   });

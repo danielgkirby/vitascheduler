@@ -31,7 +31,7 @@ describe('server boundaries', () => {
   });
   it('sends only public source context, not private dose/profile inputs', async () => {
     const requests: string[] = [];
-    const provider = groqProvider('synthetic-key', 'fixture', async (_url, init) => { requests.push(String(init?.body)); return new Response(JSON.stringify({ choices: [{ message: { content: '{"schemaVersion":"1","confidence":"insufficient_evidence","facts":[]}' } }] })); });
+    const provider = groqProvider('synthetic-key', 'fixture', async (_url, init) => { requests.push(String(init?.body)); return new Response(JSON.stringify({ choices: [{ message: { content: '{"schemaVersion":"1","confidence":"insufficient_evidence","facts":[],"directions":null}' } }] })); });
     await provider.extract(source('Synthetic public paragraph for testing.'));
     expect(requests[0]).not.toContain('dose_logs'); expect(requests[0]).not.toContain('user_id'); expect(requests[0]).not.toContain('synthetic-key');
   });

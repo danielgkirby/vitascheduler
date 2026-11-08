@@ -147,10 +147,8 @@ export function findCandidateInteractions(
 }
 
 export function identifyReference(medication: Medication, references: ReferenceItem[]): ReferenceItem | null {
-  const name = medication.name.trim().toLowerCase();
-  return (
-    references.find((r) => r.name.toLowerCase() === name) ??
-    (name.length >= 5 ? references.find((r) => r.name.toLowerCase().includes(name)) : undefined) ??
-    null
-  );
+  const words = (value: string) => ` ${value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  const name = words(medication.name);
+  return references.filter((reference) => name.includes(words(reference.name)))
+    .sort((a, b) => b.name.length - a.name.length)[0] ?? null;
 }

@@ -19,8 +19,8 @@ describe('product matching', () => {
     expect(await lookupBarcode('756880058302', fetcher)).toBeNull();
   });
   it('uses the DSLD full product name rather than its brand', async () => {
-    const fetcher = vi.fn(async (input: RequestInfo | URL) => String(input).includes('dsld') ? json({ hits: [{ _source: { fullName: 'Synthetic magnesium', brandName: 'Brand', upcSku: '756880 058302' } }] }) : json({}));
-    expect(await lookupBarcode('756880058302', fetcher)).toMatchObject({ name: 'Synthetic magnesium', source: 'NIH DSLD' });
+    const fetcher = vi.fn(async (input: RequestInfo | URL) => String(input).includes('dsld') ? json({ hits: [{ _id: '42', _source: { fullName: 'Synthetic magnesium', brandName: 'Brand', upcSku: '756880 058302' } }] }) : json({}));
+    expect(await lookupBarcode('756880058302', fetcher)).toMatchObject({ name: 'Synthetic magnesium', source: 'NIH DSLD', identity: { dsldId: '42', key: 'dsld:42' } });
   });
   it('keeps supplement names available if medication search fails', async () => {
     const fetcher = vi.fn(async (input: RequestInfo | URL) => String(input).includes('dsld') ? json({ hits: [{ _source: { fullName: 'Magnesium', brandName: 'Synthetic brand' } }] }) : json({}, 503));
