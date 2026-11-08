@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Loader2, Pill, Plus, RefreshCw } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, Pill, Plus, RefreshCw } from 'lucide-react';
 import MedicationFormModal from '@/components/MedicationFormModal';
 import MedicationSearch from '@/components/onboarding/MedicationSearch';
 import SupplementForm from '@/components/onboarding/SupplementForm';
@@ -39,6 +39,7 @@ interface SetupData {
 interface MedicationsStepProps {
   isPilot: boolean;
   userId: string;
+  onBack: () => void;
   onFinish: () => void;
 }
 
@@ -52,7 +53,7 @@ function scheduleLabel(medication: Medication): string {
   return times.length > 0 ? times.join(', ') : 'Not scheduled';
 }
 
-export default function MedicationsStep({ isPilot, userId, onFinish }: MedicationsStepProps) {
+export default function MedicationsStep({ isPilot, userId, onBack, onFinish }: MedicationsStepProps) {
   const [data, setData] = useState<SetupData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
@@ -231,11 +232,16 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
         </p>
       )}
 
-      <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex items-center gap-2 text-sm text-slate-500">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-          Pharmacist review is still recommended before changing your routine.
-        </p>
+      <p className="mt-10 flex items-center gap-2 text-sm text-slate-500">
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+        Pharmacist review is still recommended before changing your routine.
+      </p>
+
+      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <button type="button" onClick={onBack} disabled={finishing} className="btn-secondary justify-center">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back
+        </button>
         <button
           type="button"
           onClick={handleFinish}

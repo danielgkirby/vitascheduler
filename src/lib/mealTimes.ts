@@ -67,6 +67,17 @@ export function mealStepDone(profile: MealTimes & { meal_times_skipped: boolean 
   return profile.meal_times_skipped || hasAnyMealTime(profile);
 }
 
+/** Dropdown selections for saved meal times; a meal without a time was saved as "None". */
+export function mealSelections(times: MealTimes | null): Record<MealKey, string> {
+  const blank = { breakfast: '', lunch: '', dinner: '' };
+  if (!times || !hasAnyMealTime(times)) return blank;
+  return {
+    breakfast: mealTime(times, 'breakfast') ?? NONE_MEAL_VALUE,
+    lunch: mealTime(times, 'lunch') ?? NONE_MEAL_VALUE,
+    dinner: mealTime(times, 'dinner') ?? NONE_MEAL_VALUE,
+  };
+}
+
 /** The meals the person eats, or null if they gave no meal times at all. */
 export function toMealClock(times: MealTimes): MealClock | null {
   const clock: MealClock = {};
