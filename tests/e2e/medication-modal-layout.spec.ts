@@ -2,11 +2,11 @@ import { test, expect } from '@playwright/test';
 
 test.use({ channel: 'msedge' });
 
-for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 640 }]) {
+for (const viewport of [{ width: 1280, height: 720 }, { width: 590, height: 980 }, { width: 390, height: 640 }, { width: 1024, height: 480 }]) {
   test(`medication dialog stays within viewport and scrolls at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     const base = process.env.E2E_BASE_URL || 'http://localhost:5199';
-    const html = `<html><head><meta name="viewport" content="width=device-width, initial-scale=1" /></head><body>
+    const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1" /></head><body>
       <div id="fixture-root"></div><script type="module">
       import RefreshRuntime from '/@react-refresh';
       RefreshRuntime.injectIntoGlobalHook(window); window.$RefreshReg$ = () => {}; window.$RefreshSig$ = () => type => type; window.__vite_plugin_react_preamble_installed__ = true;
@@ -45,12 +45,23 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 640 
     expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
     const save = page.getByRole('button', { name: 'Add to cabinet', exact: true });
     await expect(save).toBeInViewport({ ratio: 1 });
-    const scrollBody = dialog.locator('.overflow-y-auto');
+    const scrollBody = dialog;
+    // Source retrieval can insert long directions after the dialog has opened.
+    await page.locator('#medication-form').evaluate(form => {
+      const source = document.createElement('section');
+      source.textContent = 'Synthetic product label directions. '.repeat(600);
+      form.prepend(source);
+    });
+    const expandedBounds = await dialog.boundingBox();
+    expect(expandedBounds!.y + expandedBounds!.height).toBeLessThanOrEqual(viewport.height);
+    await expect(save).toBeInViewport({ ratio: 1 });
     expect(await scrollBody.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
     await scrollBody.evaluate(el => { el.scrollTop = el.scrollHeight; });
     expect(await scrollBody.evaluate(el => Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop))).toBeLessThan(2);
     await expect(dialog.getByRole('button', { name: 'Add a time', exact: true })).toBeInViewport();
     await expect(save).toBeInViewport({ ratio: 1 });
+    await dialog.getByRole('button', { name: 'Add a time', exact: true }).click();
+    await expect(dialog.getByRole('textbox', { name: 'Time for dose 2', exact: true })).toBeVisible();
     // A keyboard or zoom can shrink/pan the visual viewport without resizing
     // the layout viewport. Simulate those browser events while the form is open.
     const visibleHeight = Math.floor(viewport.height * 0.65);
