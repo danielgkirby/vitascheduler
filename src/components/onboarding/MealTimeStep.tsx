@@ -65,7 +65,7 @@ export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeSt
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <label htmlFor={fieldId} className="label-base mt-4">
-                {MEAL_LABELS[key]} time
+                Meal Time:
               </label>
               <select
                 id={fieldId}
@@ -73,7 +73,7 @@ export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeSt
                 onChange={(e) => setSelected((prev) => ({ ...prev, [key]: e.target.value }))}
                 className="input-base"
               >
-                <option value="" disabled>
+                <option value="">
                   {MEAL_LABELS[key]}
                 </option>
                 <option value={NONE_MEAL_VALUE}>None</option>
