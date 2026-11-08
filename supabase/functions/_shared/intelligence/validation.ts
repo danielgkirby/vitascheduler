@@ -1,3 +1,4 @@
+import { explicitDirections } from './directions.ts';
 import { ExtractionSchema, SourceSchema, type Extraction, type OfficialSource } from './schema.ts';
 
 const NUMBER = '(?:\\d+(?:\\.\\d+)?|one-half|half|one|two|three|four|five|six|eight|twelve|thirty|sixty)';
@@ -26,6 +27,17 @@ export function validateExtraction(input: unknown, source: OfficialSource): { ex
   const parsed = ExtractionSchema.safeParse(input);
   if (!parsed.success) return { extraction: null, errors: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) };
   const result = parsed.data;
+  if (result.directions) {
+    const direction = result.directions;
+    const section = source.sections.find((entry) => entry.id === direction.evidence.sectionId);
+    const quote = direction.evidence.quote;
+    const explicit = explicitDirections(quote);
+    if (source.scope !== 'product' || source.type !== 'dsld' || !section || !/directions|usage/i.test(section.title)
+      || !section.text.split(/\n\n+/).some((paragraph) => paragraph.trim() === quote)
+      || !explicit || explicit.dose !== direction.dose || explicit.perDay !== direction.perDay) {
+      errors.push('Label dose/frequency proposal is not supported by unambiguous supplement product directions.');
+    }
+  }
   for (const [index, fact] of result.facts.entries()) {
     const fail = (message: string) => errors.push(`Fact ${index + 1}: ${message}`);
     const section = source.sections.find((s) => s.id === fact.evidence.sectionId);
@@ -96,6 +108,6 @@ export function validateExtraction(input: unknown, source: OfficialSource): { ex
       if (kind && !result.facts.some((f) => f.kind === kind && f.evidence.sectionId === section.id && f.evidence.quote === paragraph)) errors.push('A recognized administration paragraph was omitted or misclassified. Mark the conversion insufficient if it cannot be represented.');
     }
   }
-  if (result.confidence === 'supported' && !result.facts.length) errors.push('Supported extraction must contain evidence-backed facts.');
+  if (result.confidence === 'supported' && !result.facts.length && !result.directions) errors.push('Supported extraction must contain evidence-backed facts.');
   return { extraction: errors.length ? null : result, errors };
 }

@@ -211,11 +211,11 @@ function MedicationCard({
         <div className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-xs">
           {reference ? (
             <>
-              <p className="font-medium text-slate-700">Identified as {reference.name}</p>
+              <p className="font-medium text-slate-700">Reference information: {reference.name}</p>
               <p className="mt-0.5 line-clamp-2 text-slate-500">{reference.common_use}</p>
             </>
           ) : (
-            <p className="text-slate-500">Not in the reference library. Check the label or ask a pharmacist.</p>
+            <p className="text-slate-500">No reference summary linked.</p>
           )}
         </div>
       </button>

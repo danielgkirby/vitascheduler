@@ -9,7 +9,7 @@ import { matchReferenceItems } from '@/lib/referenceSearch';
 import { formatTimeOfDay } from '@/lib/dates';
 import { planMedication } from '@/lib/placement';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
-import { NO_LABEL_DETAILS, findReference, type LabelDetails } from '@/lib/medicationScan';
+import { NO_LABEL_DETAILS, type LabelDetails } from '@/lib/medicationScan';
 import { lookupProduct, normalizeBarcode, type ProductMatch } from '@/lib/productLookup';
 import {
   CATEGORY_LABELS,
@@ -24,7 +24,7 @@ import {
 const DEFAULT_REFILL_THRESHOLD = 7;
 
 interface MedicationSearchProps {
-  onReview: (name: string, category: MedicationInput['category']) => void;
+  onReview: (name: string, category: MedicationInput['category'], product?: ProductMatch) => void;
   references: ReferenceItem[];
   medications: Medication[];
   timing: TimingGuidance[];
@@ -80,9 +80,7 @@ export default function MedicationSearch({
   const cabinetNames = new Set(medications.map((m) => m.name.trim().toLowerCase()));
   const barcodeCode = normalizeBarcode(query);
   const barcodeProduct = barcodeResult?.product ?? null;
-  const barcodeReference = barcodeProduct
-    ? findReference(barcodeProduct.standardName ?? barcodeProduct.name, references)
-    : null;
+
 
   async function handleAdd(reference: ReferenceItem, details: LabelDetails = NO_LABEL_DETAILS) {
     if (addingId) return;
@@ -200,7 +198,7 @@ export default function MedicationSearch({
         </button>
       </div>
 
-      <ProductNameSuggestions query={query} onChoose={onReview} />
+      <ProductNameSuggestions query={query} onChoose={(name, category, match) => onReview(name, category, match?.identity ? { name, source: 'NIH DSLD', standardName: null, identity: match.identity } : undefined)} />
 
       {scanning && (
         <MedicationScanner
@@ -260,28 +258,7 @@ export default function MedicationSearch({
                   {barcodeProduct.standardName && (
                     <p className="mt-1 text-sm text-slate-500">Standard name: {barcodeProduct.standardName}</p>
                   )}
-                  {barcodeReference ? (
-                    <button
-                      type="button"
-                      onClick={() => handleAdd(barcodeReference)}
-                      disabled={addingId !== null}
-                      className="btn-primary mt-4 justify-center disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      <Plus className="h-4 w-4" aria-hidden="true" />
-                      Add {barcodeReference.name} to cabinet
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onReview(barcodeProduct.name, barcodeProduct.source === 'FDA NDC' ? 'prescription' : 'supplement');
-                      }}
-                      className="btn-secondary mt-4 justify-center"
-                    >
-                      <Search className="h-4 w-4" aria-hidden="true" />
-                      Review and add this product
-                    </button>
-                  )}
+                  <button type="button" onClick={() => onReview(barcodeProduct.name, barcodeProduct.source === 'FDA NDC' ? 'prescription' : 'supplement', barcodeProduct)} className="btn-secondary mt-4 justify-center">Review and add this product</button>
                 </>
               ) : (
                 <p className="text-sm text-slate-600">No product matched this barcode. Try searching by name.</p>
