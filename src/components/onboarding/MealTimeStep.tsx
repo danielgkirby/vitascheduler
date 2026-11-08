@@ -60,23 +60,20 @@ export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeSt
         {MEALS.map(({ key, icon: Icon }) => {
           const fieldId = `${idPrefix}-${key}`;
           return (
-            <div key={key} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+            <div key={key} className="card-surface flex flex-col transition-shadow duration-200 hover:shadow-md">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-cyan-700 ring-1 ring-cyan-100">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
-              <label htmlFor={fieldId} className="label-base mt-4">
-                {/* Name the meal: the placeholder text disappears once a time is picked */}
-                {MEAL_LABELS[key]} time
+              <label htmlFor={fieldId} className="label-base mt-4 text-base font-semibold text-slate-900">
+                {MEAL_LABELS[key]}
               </label>
               <select
                 id={fieldId}
                 value={selected[key]}
                 onChange={(e) => setSelected((prev) => ({ ...prev, [key]: e.target.value }))}
-                className="input-base"
+                className="input-base h-12 cursor-pointer"
               >
-                <option value="">
-                  {MEAL_LABELS[key]}
-                </option>
+                <option value="">Select a time</option>
                 <option value={NONE_MEAL_VALUE}>None</option>
                 {mealTimeOptions(key).map((option) => (
                   <option key={option.value} value={option.value}>
@@ -90,12 +87,12 @@ export default function MealTimeStep({ canSkip, onSaved, onFailure }: MealTimeSt
       </div>
 
       {errorMessage && (
-        <p role="alert" className="mt-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <p role="alert" className="alert-error mt-6">
           {errorMessage}
         </p>
       )}
 
-      <div className="mt-8 flex flex-wrap justify-end gap-3">
+      <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         {canSkip && (
           <button
             type="button"

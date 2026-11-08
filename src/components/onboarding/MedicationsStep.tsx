@@ -1,5 +1,3 @@
-import { useIntelligence } from '@/hooks/useIntelligence';
-import type { ProductMatch } from '@/lib/productLookup';
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, Pill, Plus, RefreshCw } from 'lucide-react';
 import MedicationFormModal from '@/components/MedicationFormModal';
@@ -19,6 +17,7 @@ import { syncDoseNotifications } from '@/lib/doseNotifications';
 import { isUsableSchedule } from '@/lib/doses';
 import { mealStepDone, toMealClock } from '@/lib/mealTimes';
 import { trackAccountEvent, type PilotOperation } from '@/lib/pilot';
+import { CATEGORY_CHIP_CLASSES } from '@/lib/categoryStyles';
 import {
   CATEGORY_LABELS,
   type InteractionPair,
@@ -28,8 +27,6 @@ import {
   type ReferenceItem,
   type TimingGuidance,
 } from '@/types';
-
-const EMPTY_MEDICATIONS: Medication[] = [];
 
 interface SetupData {
   references: ReferenceItem[];
@@ -63,8 +60,6 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
   // Product picked from the name suggestions, used to pre-fill the add form
   const [productCategory, setProductCategory] = useState<MedicationCategory>('supplement');
   const [productName, setProductName] = useState<string | null>(null);
-  const intelligence = useIntelligence(data?.medications ?? EMPTY_MEDICATIONS);
-  const [product, setProduct] = useState<ProductMatch | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
   const onFailure = useCallback((operation: PilotOperation) => {
@@ -123,7 +118,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
 
   if (loadError) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+      <div className="card-surface text-center">
         <p role="alert" className="text-sm text-rose-700">{loadError}</p>
         <button type="button" onClick={loadAll} className="btn-primary mt-4 justify-center">
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -158,7 +153,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
       {isPilot ? (
         !canFinish && (
           <div className="mt-8">
-            <SupplementForm onReview={(name, match) => { setProductName(name); setProductCategory('supplement'); setProduct(match ?? null); setFormOpen(true); }} {...data} onAdded={refreshCabinet} onFailure={onFailure} />
+            <SupplementForm {...data} onAdded={refreshCabinet} onFailure={onFailure} />
           </div>
         )
       ) : (
@@ -167,7 +162,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
           <MedicationSearch
             {...data}
             meals={data.meals}
-            onReview={(name, category, match) => { setProduct(match ?? null); setProductCategory(category); setProductName(name); setFormOpen(true); }}
+            onReview={(name, category) => { setProductCategory(category); setProductName(name); setFormOpen(true); }}
             onAdded={refreshCabinet}
             onFailure={onFailure}
           />
@@ -183,7 +178,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
             </p>
           </div>
           {!isPilot && data.medications.length > 0 && (
-            <button type="button" onClick={() => { setProductName(null); setProduct(null); setFormOpen(true); }} className="btn-secondary">
+            <button type="button" onClick={() => { setProductName(null); setFormOpen(true); }} className="btn-secondary">
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add Medications
             </button>
@@ -202,14 +197,16 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
             )}
           </div>
         ) : (
-          <ul className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <ul className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             {data.medications.map((medication) => (
               <li key={medication.id} className="animate-fade-up flex flex-wrap items-center justify-between gap-2 px-5 py-4">
                 <div className="min-w-0">
                   <p className="truncate font-medium text-slate-900">{medication.name}</p>
-                  <p className="text-sm text-slate-500">{CATEGORY_LABELS[medication.category]}</p>
+                  <span className={`mt-1 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${CATEGORY_CHIP_CLASSES[medication.category]}`}>
+                    {CATEGORY_LABELS[medication.category]}
+                  </span>
                 </div>
-                <p className="shrink-0 text-sm font-medium text-brand-700">{scheduleLabel(medication)}</p>
+                <p className="shrink-0 text-sm font-medium text-cyan-800">{scheduleLabel(medication)}</p>
               </li>
             ))}
           </ul>
@@ -218,9 +215,6 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
 
       {formOpen && (
         <MedicationFormModal
-          intelligence={intelligence}
-          medications={data.medications}
-          productPrefill={product}
           medication={null}
           prefill={productName ? { id: 'lookup', name: productName, category: productCategory, common_use: '', typical_form: '', notes: null } : null}
           onClose={() => setFormOpen(false)}
@@ -232,7 +226,7 @@ export default function MedicationsStep({ isPilot, userId, onFinish }: Medicatio
       )}
 
       {finishError && (
-        <p role="alert" className="mt-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <p role="alert" className="alert-error mt-6">
           {finishError}
         </p>
       )}
