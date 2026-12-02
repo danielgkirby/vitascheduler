@@ -2,9 +2,38 @@
 
 A medication and supplement organizer built with React, TypeScript, and a Supabase-compatible backend. VitaScheduler brings a person's cabinet, daily routine, dose history, and reminders into one responsive web app, with an iPhone wrapper built using Capacitor.
 
-[Live app](https://vitascheduler.vercel.app) | [Original team repository](https://github.com/ScottSorgent/vitascheduler) | [Operations and validation notes](docs/OPERATIONS.md)
+[Live app](https://vitascheduler.vercel.app) | [Sample demo](#explore-the-demo) | [Original team repository](https://github.com/ScottSorgent/vitascheduler) | [Operations and validation notes](docs/OPERATIONS.md)
 
 Built collaboratively during a November 2026 hackathon. This is [@danielgkirby](https://github.com/danielgkirby)'s personal fork of the team project.
+
+## Explore the demo
+
+This fork includes a public demo at `/?demo=1`. Choose **Explore demo - no account needed** from the welcome screen, or open that URL on a deployment of this fork.
+
+Try marking and undoing a sample dose, postponing it, filtering the cabinet, and browsing different weeks. **Reset demo** restores the original routine. Products and amounts are fictional; the demo does not provide medical recommendations.
+
+The sample routine runs entirely in memory. It does not initialize authentication, access account records, call backend or AI services, request notification permissions, or save changes. Refreshing starts a fresh sample routine, and existing sign-in storage is left untouched.
+
+For a backend-free local preview, run `npm ci` and `npm run dev`, then open **http://localhost:5173/?demo=1** (or use the port Vite prints). No `.env` file or account is needed for this mode. When backend settings are missing, the default local homepage also opens the demo automatically.
+
+![The demo daily schedule with fictional products, completion progress, and a refill alert.](docs/images/demo-today-desktop.png)
+
+<details>
+<summary>See the cabinet, weekly view, and phone layout</summary>
+
+### Sample cabinet
+
+![The sample cabinet with searchable products and category filters.](docs/images/demo-cabinet-desktop.png)
+
+### Weekly schedule
+
+![The sample weekly schedule showing recorded and upcoming doses.](docs/images/demo-week-desktop.png)
+
+### Phone layout
+
+<img src="docs/images/demo-today-mobile.png" alt="The interactive demo daily schedule on a phone." width="390" />
+
+</details>
 
 ## Features
 
@@ -54,6 +83,8 @@ The reusable source, validation, cache, and scheduling modules live in [`supabas
 
 ### Prerequisites
 
+The public demo needs only Node.js and npm. Backend configuration below is required for the signed-in application.
+
 - Node.js **22.23 or newer** and npm.
 - Git.
 - An authorized, compatible backend with the application's schema and Auth settings. The frontend needs its public URL and anon key; these credentials are not included in the repository.
@@ -81,6 +112,10 @@ Then start Vite and open the local address printed in the terminal:
 npm run dev
 ```
 
+On Windows PowerShell, if `npm` is blocked by the `npm.ps1` execution-policy error, use `npm.cmd` instead (for example, `npm.cmd ci` and `npm.cmd run dev`). If Vite cannot be found, restore development dependencies with `npm.cmd ci --include=dev`. Stop running Vite/preview processes before reinstalling dependencies so Windows can replace their executable files.
+
+Without backend settings, the default page opens the sample demo. Add the public URL and anon key to `.env` and restart Vite to use sign-in and the connected application.
+
 `VITE_ENABLE_BOTTLE_SCAN` controls the experimental local OCR/native barcode intake path. It is disabled by default.
 
 ### Backend configuration
@@ -105,6 +140,7 @@ The secret check inspects the production build, so run it after `npm run build`.
 
 | Command | Purpose and requirements |
 | --- | --- |
+| `npm run test:e2e -- tests/e2e/demo.spec.ts` | Check demo interactions, session isolation, reset behavior, and desktop/phone layouts. The welcome-entry check also needs frontend backend configuration. |
 | `npm run test:watch` | Run unit tests in watch mode. |
 | `npm run preview` | Serve the production frontend build locally. |
 | `npm run test:smoke` | Exercise the app in Playwright against a fake Supabase backend. Requires browser configuration in `.env` and an installed Playwright browser. |

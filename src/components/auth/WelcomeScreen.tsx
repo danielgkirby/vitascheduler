@@ -80,6 +80,10 @@ export default function WelcomeScreen() {
                 <button type="button" onClick={() => setView('login')} className="btn-secondary w-full justify-center">
                   I already have an account
                 </button>
+                <a href="/?demo=1" className="btn-secondary w-full justify-center">
+                  Explore demo - no account needed
+                </a>
+                <p className="text-center text-sm text-slate-500">Try a fictional routine. Changes are not saved.</p>
               </div>
               <p className="mt-6 text-center text-sm text-slate-500">
                 Forgot your password?{' '}

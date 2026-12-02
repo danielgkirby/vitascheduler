@@ -9,6 +9,7 @@ import PremiumGate from '@/components/PremiumGate';
 import ProfileView from '@/components/ProfileView';
 import RecommendationsView from '@/components/RecommendationsView';
 import TodayView from '@/components/TodayView';
+import ReminderPermissionCard from '@/components/ReminderPermissionCard';
 import WeeklyView from '@/components/WeeklyView';
 import { adjustPillCount, clearDoseLog, deleteMedication, recordDose, saveMedication } from '@/lib/api';
 import { buildDailyDoses } from '@/lib/doses';
@@ -272,6 +273,7 @@ export default function App({ userId }: { userId: string }) {
 
           {tab === 'today' && !weekOpen && (
             <TodayView
+              reminderSettings={<ReminderPermissionCard />}
               now={now}
               selectedDay={selectedDay}
               onSelectDay={setPickedDay}

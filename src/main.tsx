@@ -1,16 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.tsx';
-import AuthGate from '@/components/auth/AuthGate';
-import { registerReminderServiceWorker } from '@/lib/notifications';
+import Root from './Root';
 import './index.css';
-
-registerReminderServiceWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AuthGate>
-      {(userId) => <App userId={userId} />}
-    </AuthGate>
+    <Root />
   </StrictMode>
 );

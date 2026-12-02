@@ -1,9 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { CalendarCheck, CalendarDays, Pill, Printer, Sparkles } from 'lucide-react';
 import DoseRow from '@/components/DoseRow';
 import RefillAlerts from '@/components/RefillAlerts';
 import DueReminderBanner from '@/components/DueReminderBanner';
-import ReminderPermissionCard from '@/components/ReminderPermissionCard';
 import ShareScheduleButton from '@/components/ShareScheduleButton';
 import AddToCalendarButton from '@/components/AddToCalendarButton';
 import { formatTimeOfDay, localDateString } from '@/lib/dates';
@@ -13,6 +12,8 @@ import { addDays, mondayFirstWeek } from '@/lib/week';
 import type { DailyDose, DoseStatus, Medication, MedicationGuidance } from '@/types';
 
 interface TodayViewProps {
+  reminderSettings?: ReactNode;
+  allowExports?: boolean;
   now: Date;
   selectedDay: Date;
   onSelectDay: (day: Date) => void;
@@ -68,6 +69,8 @@ function DoseGroup({
 }
 
 export default function TodayView({
+  reminderSettings,
+  allowExports = true,
   now,
   selectedDay,
   onSelectDay,
@@ -153,14 +156,14 @@ export default function TodayView({
           <CalendarDays className="h-4 w-4 text-brand-600" aria-hidden="true" />
           Weekly view
         </button>
-        <div className="ml-auto flex items-center gap-2">
+        {allowExports && <div className="ml-auto flex items-center gap-2">
           <AddToCalendarButton medications={medications} />
           <ShareScheduleButton title={`Schedule for ${dateLabel}`} text={shareText} />
           <button type="button" onClick={() => window.print()} className="btn-secondary">
             <Printer className="h-4 w-4 text-brand-600" aria-hidden="true" />
             Print
           </button>
-        </div>
+        </div>}
       </div>
 
       {doses.length > 0 && (
@@ -186,7 +189,7 @@ export default function TodayView({
         </section>
       )}
 
-      {isToday && <ReminderPermissionCard />}
+      {isToday && reminderSettings}
 
       <DueReminderBanner reminders={reminders} onDismiss={onDismissReminder} />
 
