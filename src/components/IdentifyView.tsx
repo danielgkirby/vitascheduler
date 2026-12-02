@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Info, Plus, Search } from 'lucide-react';
-import { CATEGORY_LABELS, type Medication, type MedicationCategory, type ReferenceItem } from '@/types';
+import { CATEGORY_LABELS, type Medication, type ReferenceItem } from '@/types';
 import { CATEGORY_CHIP_CLASSES, categoryFilterClasses, type CategoryFilter } from '@/lib/categoryStyles';
 
 interface IdentifyViewProps {

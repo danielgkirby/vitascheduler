@@ -2,7 +2,7 @@
 
 A medication and supplement organizer built with React, TypeScript, and a Supabase-compatible backend. VitaScheduler brings a person's cabinet, daily routine, dose history, and reminders into one responsive web app, with an iPhone wrapper built using Capacitor.
 
-[Live app](https://vitascheduler.vercel.app) | [Sample demo](#explore-the-demo) | [Original team repository](https://github.com/ScottSorgent/vitascheduler) | [Operations and validation notes](docs/OPERATIONS.md)
+[Live app](https://vitascheduler.vercel.app) | [Sample demo](#explore-the-demo) | [Engineering case study](https://danielgkirby.github.io/projects/vitascheduler.html) | [Original team repository](https://github.com/ScottSorgent/vitascheduler) | [Operations and validation notes](docs/OPERATIONS.md)
 
 Built collaboratively during a November 2026 hackathon. This is [@danielgkirby](https://github.com/danielgkirby)'s personal fork of the team project.
 
@@ -156,6 +156,8 @@ npm run test:smoke
 ```
 
 Tests cover scheduling constraints, source adapters, evidence validation, cache invalidation, provider boundaries, notifications, authentication helpers, and browser workflows. Solver fixtures use synthetic rules, not medical recommendations. Mocked tests and skipped live tests do not establish that a deployed integration is working; see the [verification record](docs/OPERATIONS.md#verification-record-and-limitations) and [test setup](docs/OPERATIONS.md#development-and-checks) for the recorded scope and prerequisites.
+
+The [December 2, 2026 portfolio verification snapshot](docs/PORTFOLIO_VERIFICATION.md) records the current local checks separately from earlier operational notes.
 
 ## iPhone development
 
